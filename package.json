@@ -1,0 +1,34 @@
+{
+  "name": "create-grapevine",
+  "version": "0.1.0",
+  "description": "Shared memory, skills and project status for Claude Code, Codex, Gemini CLI and Cursor. Plain Markdown files.",
+  "license": "MIT",
+  "bin": {
+    "create-grapevine": "bin/grapevine.js",
+    "grapevine": "bin/grapevine.js"
+  },
+  "files": [
+    "bin",
+    "template"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "keywords": [
+    "agents",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "cursor",
+    "agents-md",
+    "memory",
+    "skills"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ankitbrahmbhatt1997/grapevine.git"
+  }
+}

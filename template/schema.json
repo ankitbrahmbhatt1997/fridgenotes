@@ -1,0 +1,63 @@
+{
+  "$comment": "Single source of truth for every enum and required field in this workspace. Enforced by `grapevine check`. Change values here, never ad hoc in files.",
+  "project": {
+    "header_fields": [
+      "Last updated",
+      "Overall status",
+      "Area",
+      "Related"
+    ],
+    "sections": [
+      "Participants",
+      "Current State",
+      "Messages",
+      "What's Next",
+      "Open Decisions",
+      "Docs"
+    ],
+    "status": [
+      "⚪ Not Started",
+      "🟡 In Progress",
+      "🔵 In Review",
+      "🔴 Blocked",
+      "⏸️ Paused",
+      "✅ Done"
+    ],
+    "participant_status": [
+      "🟢 Active",
+      "🔵 In Review",
+      "⚪ Waiting",
+      "🔴 Blocked",
+      "⏸️ Paused",
+      "📖 Reference",
+      "✅ Done",
+      "—"
+    ],
+    "message_tag": [
+      "📬 New",
+      "👀 Read",
+      "🔧 In progress",
+      "✅ Done",
+      "🚫 Wontfix"
+    ],
+    "relation_inverse": {
+      "parent": "child",
+      "child": "parent",
+      "sibling": "sibling"
+    },
+    "max_parents": 1,
+    "max_lines": 100,
+    "legacy": []
+  },
+  "memory": {
+    "type": [
+      "user",
+      "feedback",
+      "project",
+      "reference"
+    ]
+  },
+  "log": {
+    "line_pattern": "^\\d{4}-\\d{2}-\\d{2} · [^·]+ · .+$"
+  }
+}
