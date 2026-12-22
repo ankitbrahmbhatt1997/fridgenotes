@@ -1,4 +1,4 @@
-# Shared agent workspace (grapevine)
+# Shared agent workspace (tapri)
 
 This folder (`~/.agents`) is shared by every coding agent on this machine:
 Claude Code, Codex, Gemini CLI, Cursor, anything that reads AGENTS.md.
@@ -22,9 +22,9 @@ Rules for every agent:
   Project-only detail goes in `projects/<name>/`. Changing state goes in that project's STATUS.md.
 - Never store secrets (tokens, passwords, keys) here. Reference where they live instead.
 - Strict schema: every enum and required field is defined in `schema.json`. Never invent a
-  value. Create projects with `~/.agents/bin/grapevine new <name> <area>`; relate projects only
-  with `~/.agents/bin/grapevine link` / `unlink` (parent | child | sibling; the reverse side is
-  written for you). After any edit here, run `~/.agents/bin/grapevine check` and fix every error
+  value. Create projects with `~/.agents/bin/tapri new <name> <area>`; relate projects only
+  with `~/.agents/bin/tapri link` / `unlink` (parent | child | sibling; the reverse side is
+  written for you). After any edit here, run `~/.agents/bin/tapri check` and fix every error
   before finishing.
 - Project tracking (standing rule, no need to be asked): if the repo you are working in appears
   in a project's Participants table (`grep -l "\`<repo-name>\`" ~/.agents/projects/*/STATUS.md`),

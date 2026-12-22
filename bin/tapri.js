@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 'use strict';
 
-const USAGE = `grapevine: shared memory, skills and project status for your coding agents.
+const USAGE = `tapri: shared memory, skills and project status for your coding agents.
 
 You run:
-  grapevine [init] [--yes]        create ~/.agents and connect your agent tools (default)
-  grapevine doctor                show what's connected and what's missing
-  grapevine uninstall [--yes]     remove what init added to your agent tools; your notes stay
+  tapri [init] [--yes]        create ~/.agents and connect your agent tools (default)
+  tapri doctor                show what's connected and what's missing
+  tapri uninstall [--yes]     remove what init added to your agent tools; your notes stay
 
 Your agents run:
-  grapevine check                              validate the workspace; exit 1 on errors
-  grapevine new <project> <area>               create a project from the template
-  grapevine link <project> <relation> <target> make <target> the <relation> of <project>; inverse written
-  grapevine unlink <project> <target>          remove the relation from both sides
-  grapevine hook --harness <name>              after-edit hook adapter (payload on stdin)
+  tapri check                              validate the workspace; exit 1 on errors
+  tapri new <project> <area>               create a project from the template
+  tapri link <project> <relation> <target> make <target> the <relation> of <project>; inverse written
+  tapri unlink <project> <target>          remove the relation from both sides
+  tapri hook --harness <name>              after-edit hook adapter (payload on stdin)
 
 Set AGENTS_HOME to use a folder other than ~/.agents.`;
 
 if (Number(process.versions.node.split('.')[0]) < 18) {
-  console.error(`grapevine needs Node 18 or newer (this is ${process.version}).`);
+  console.error(`tapri needs Node 18 or newer (this is ${process.version}).`);
   process.exit(1);
 }
 
@@ -56,7 +56,7 @@ function printCheck() {
 
 async function init(assumeYes) {
   const templateDir = path.join(__dirname, '..', 'template');
-  if (!fs.existsSync(templateDir)) throw new Error('run npx github:ankitbrahmbhatt1997/grapevine to install or update; this copy has no template');
+  if (!fs.existsSync(templateDir)) throw new Error('run npx github:ankitbrahmbhatt1997/tapri to install or update; this copy has no template');
   const harnesses = install.detectHarnesses(home);
   const fresh = !fs.existsSync(path.join(root, 'AGENTS.md'));
   console.log(fresh ? `Will create ${install.tildePath(home, root)} (shared instructions, memory, projects, skills).`
@@ -68,7 +68,7 @@ async function init(assumeYes) {
   install.installCli(__dirname, root, process.execPath);
   const actions = install.planInstall(ctx, harnesses);
   if (actions.length) {
-    console.log('\nChanges to your agent tools (existing files are backed up once as *.grapevine-backup):');
+    console.log('\nChanges to your agent tools (existing files are backed up once as *.tapri-backup):');
     actions.forEach((action) => console.log(`  ${action.harness}: ${action.describe}`));
     if (!(await confirm('Apply these changes?', assumeYes))) return 1;
     actions.forEach(install.applyAction);
@@ -79,12 +79,12 @@ async function init(assumeYes) {
 }
 
 function doctor() {
-  const launcher = path.join(root, 'bin', 'grapevine');
+  const launcher = path.join(root, 'bin', 'tapri');
   let healthy = fs.existsSync(path.join(root, 'AGENTS.md'));
   console.log(`${healthy ? '✓' : '✗'} workspace ${install.tildePath(home, root)}`);
   const pinnedNode = fs.existsSync(launcher) ? (/exec "([^"]+)"/.exec(fs.readFileSync(launcher, 'utf8')) || [])[1] : null;
   const cliOk = Boolean(pinnedNode && fs.existsSync(pinnedNode));
-  console.log(`${cliOk ? '✓' : '✗'} CLI ${install.tildePath(home, launcher)}${cliOk ? '' : ' (missing or its Node is gone; run npx github:ankitbrahmbhatt1997/grapevine)'}`);
+  console.log(`${cliOk ? '✓' : '✗'} CLI ${install.tildePath(home, launcher)}${cliOk ? '' : ' (missing or its Node is gone; run npx github:ankitbrahmbhatt1997/tapri)'}`);
   healthy = healthy && cliOk;
   for (const name of install.detectHarnesses(home)) {
     const missing = healthy ? install.planInstall(ctx, [name]) : [];
@@ -98,7 +98,7 @@ function doctor() {
 }
 
 async function uninstall(assumeYes) {
-  console.log(`Removes what grapevine added to your agent tools. ${install.tildePath(home, root)} (your notes) is kept.`);
+  console.log(`Removes what tapri added to your agent tools. ${install.tildePath(home, root)} (your notes) is kept.`);
   if (!(await confirm('Continue?', assumeYes))) return 1;
   install.uninstall(ctx).forEach((file) => console.log(`  cleaned ${install.tildePath(home, file)}`));
   return 0;
@@ -106,7 +106,7 @@ async function uninstall(assumeYes) {
 
 function hook(harness) {
   const raw = fs.readFileSync(0, 'utf8');
-  if (!install.touchesWorkspace(raw, root, home)) return 0;
+  if (!install.touchesWorkspace(raw, root)) return 0;
   const response = install.hookResponse(harness, workspace.checkWorkspace(root).errors);
   if (response.stdout) process.stdout.write(response.stdout + '\n');
   if (response.stderr) process.stderr.write(response.stderr + '\n');

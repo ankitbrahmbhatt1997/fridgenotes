@@ -1,15 +1,15 @@
 'use strict';
-// Install grapevine into a home directory: create the workspace and wire each agent tool
+// Install tapri into a home directory: create the workspace and wire each agent tool
 // (instructions, skills, check-after-edit hook). Every change is a declarative action, so
 // the same list drives init (apply), doctor (what's missing) and uninstall (reverse).
 
 const fs = require('fs');
 const path = require('path');
 
-const BLOCK_START = '<!-- grapevine:start -->';
-const BLOCK_END = '<!-- grapevine:end -->';
-const HOOK_PATTERN = /grapevine"? hook --harness/;
-const BACKUP_SUFFIX = '.grapevine-backup';
+const BLOCK_START = '<!-- tapri:start -->';
+const BLOCK_END = '<!-- tapri:end -->';
+const HOOK_PATTERN = /tapri"? hook --harness/;
+const BACKUP_SUFFIX = '.tapri-backup';
 
 /** `~/x` style path for files agents read; absolute paths stay as they are outside home. */
 function tildePath(home, file) {
@@ -69,7 +69,7 @@ function addHook(config, event, entry) {
   return next;
 }
 
-/** Return config with every grapevine hook handler removed, dropping groups and events left empty. */
+/** Return config with every tapri hook handler removed, dropping groups and events left empty. */
 function removeHooks(config) {
   const next = JSON.parse(JSON.stringify(config));
   for (const event of Object.keys(next.hooks || {})) {
@@ -97,10 +97,10 @@ function instructionAction(harness, file, ctx) {
 function hookAction(harness, file, event, entry, ctx, base) {
   const config = readJson(file);
   if (hasOurHook(config, event)) return null;
-  return { harness, type: 'hook', file, event, entry, base: base || {}, describe: `add an ${event} hook to ${tildePath(ctx.home, file)} that runs grapevine check after edits` };
+  return { harness, type: 'hook', file, event, entry, base: base || {}, describe: `add an ${event} hook to ${tildePath(ctx.home, file)} that runs tapri check after edits` };
 }
 
-/** Every agent tool grapevine knows how to wire. `dir` decides whether the tool is installed. */
+/** Every agent tool tapri knows how to wire. `dir` decides whether the tool is installed. */
 const HARNESSES = {
   claude: {
     dir: '.claude',
@@ -141,7 +141,7 @@ const HARNESSES = {
       return [
         instructionAction('gemini', path.join(geminiDir, 'GEMINI.md'), ctx),
         hookAction('gemini', path.join(geminiDir, 'settings.json'), 'AfterTool',
-          { matcher: 'write_file|replace|run_shell_command', hooks: [{ type: 'command', name: 'grapevine-check', command: `${command} --harness gemini` }] }, ctx),
+          { matcher: 'write_file|replace|run_shell_command', hooks: [{ type: 'command', name: 'tapri-check', command: `${command} --harness gemini` }] }, ctx),
       ];
     },
   },
@@ -150,7 +150,7 @@ const HARNESSES = {
     actions(ctx, command) {
       return [hookAction('cursor', path.join(ctx.home, '.cursor', 'hooks.json'), 'postToolUse', { command: `${command} --harness cursor` }, ctx, { version: 1 })];
     },
-    // ponytail: Cursor keeps global rules in its settings UI, not a file; the grapevine skill covers most of it.
+    // ponytail: Cursor keeps global rules in its settings UI, not a file; the tapri skill covers most of it.
     note: 'Cursor has no global instructions file. Paste this into Cursor Settings → Rules → User Rules:\n  Read ~/.agents/AGENTS.md at the start of every task and follow it.',
   },
 };
@@ -167,7 +167,7 @@ function detectHarnesses(home) {
 
 /** The hook command each tool runs; quoted absolute path so it works without ~ expansion. */
 function hookCommand(root) {
-  return `"${path.join(root, 'bin', 'grapevine')}" hook`;
+  return `"${path.join(root, 'bin', 'tapri')}" hook`;
 }
 
 /** Actions still needed to wire `harnesses`; an empty list means fully installed. */
@@ -223,25 +223,25 @@ function createWorkspace(templateDir, root, home) {
 function installCli(packageBin, root, nodePath) {
   const bin = path.join(root, 'bin');
   fs.mkdirSync(path.join(bin, 'lib'), { recursive: true });
-  fs.copyFileSync(path.join(packageBin, 'grapevine.js'), path.join(bin, 'grapevine.js'));
+  fs.copyFileSync(path.join(packageBin, 'tapri.js'), path.join(bin, 'tapri.js'));
   for (const file of fs.readdirSync(path.join(packageBin, 'lib'))) {
     fs.copyFileSync(path.join(packageBin, 'lib', file), path.join(bin, 'lib', file));
   }
-  // ponytail: pinned to the Node that ran init; `grapevine doctor` flags it if that Node is removed.
-  const launcher = path.join(bin, 'grapevine');
-  fs.writeFileSync(launcher, `#!/bin/sh\nexec "${nodePath}" "$(dirname "$0")/grapevine.js" "$@"\n`);
+  // ponytail: pinned to the Node that ran init; `tapri doctor` flags it if that Node is removed.
+  const launcher = path.join(bin, 'tapri');
+  fs.writeFileSync(launcher, `#!/bin/sh\nexec "${nodePath}" "$(dirname "$0")/tapri.js" "$@"\n`);
   fs.chmodSync(launcher, 0o755);
   return launcher;
 }
 
-/** Write `text`, or delete the file if grapevine created it (no backup) and nothing else is left. */
+/** Write `text`, or delete the file if tapri created it (no backup) and nothing else is left. */
 function writeOrDelete(file, text, emptyForms) {
   const empty = [].concat(emptyForms).includes(text);
   if (empty && !exists(file + BACKUP_SUFFIX)) fs.unlinkSync(file);
   else fs.writeFileSync(file, text);
 }
 
-/** Undo everything grapevine added to the agent tools under `home`. Returns what was removed. */
+/** Undo everything tapri added to the agent tools under `home`. Returns what was removed. */
 function uninstall(ctx) {
   const removed = [];
   for (const name of Object.keys(HARNESSES)) {
@@ -278,16 +278,17 @@ function uninstall(ctx) {
 /** Format check errors the way each tool feeds hook output back to the agent. */
 function hookResponse(harness, errors) {
   if (errors.length === 0) return { code: 0, stdout: '', stderr: '' };
-  const message = 'grapevine check failed. Fix these before continuing (allowed values are in schema.json):\n' +
+  const message = 'tapri check failed. Fix these before continuing (allowed values are in schema.json):\n' +
     errors.map((error) => `- ${error}`).join('\n');
   if (harness === 'gemini') return { code: 0, stdout: JSON.stringify({ hookSpecificOutput: { additionalContext: message } }), stderr: '' };
   if (harness === 'cursor') return { code: 0, stdout: JSON.stringify({ additional_context: message }), stderr: '' };
   return { code: 2, stdout: '', stderr: message }; // Claude Code and Codex: exit 2 sends stderr to the agent
 }
 
-/** Whether a hook payload (raw stdin) touched the workspace; edits elsewhere skip the check. */
-function touchesWorkspace(rawPayload, root, home) {
-  return rawPayload.includes(root) || rawPayload.includes(tildePath(home, root));
+/** Whether a hook payload (raw stdin) mentions the workspace; edits elsewhere skip the check. */
+function touchesWorkspace(rawPayload, root) {
+  // ponytail: matches the folder name so relative paths count too; a stray match only costs one extra check.
+  return rawPayload.includes(path.basename(root));
 }
 
 module.exports = {

@@ -1,11 +1,11 @@
 {
-  "name": "create-grapevine",
+  "name": "create-tapri",
   "version": "0.1.0",
   "description": "Shared memory, skills and project status for Claude Code, Codex, Gemini CLI and Cursor. Plain Markdown files.",
   "license": "MIT",
   "bin": {
-    "create-grapevine": "bin/grapevine.js",
-    "grapevine": "bin/grapevine.js"
+    "create-tapri": "bin/tapri.js",
+    "tapri": "bin/tapri.js"
   },
   "files": [
     "bin",
@@ -29,6 +29,6 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ankitbrahmbhatt1997/grapevine.git"
+    "url": "git+https://github.com/ankitbrahmbhatt1997/tapri.git"
   }
 }

@@ -1,19 +1,23 @@
-# grapevine
+# tapri
 
-Shared memory, skills and project status for all your coding agents.
+Where your coding agents catch up: shared memory, project status and messages
+for Claude Code, Codex, Gemini CLI and Cursor.
 
-Claude Code, Codex, Gemini CLI and Cursor each start every session from zero,
-and none of them knows what the others did. Grapevine gives them one folder of
+Each agent starts every session from zero, and none of them knows what the
+others did. Tapri gives them one folder of
 plain Markdown they all read and write. The agent you open tomorrow knows what
 the agent you used today found out.
 
+A *tapri* is a roadside tea stall in India, where people stop, swap news and
+get back to work.
+
 ```bash
-npx github:ankitbrahmbhatt1997/grapevine
+npx github:ankitbrahmbhatt1997/tapri
 ```
 
-(`npm create grapevine` will work once the package is on npm.)
+(`npm create tapri` will work once the package is on npm.)
 
-Grapevine detects the agents you have installed, shows every file it will
+Tapri detects the agents you have installed, shows every file it will
 create or change, and asks before touching anything.
 
 ## What you get
@@ -82,11 +86,11 @@ its own edit.
 ├── areas/<area>.md        e.g. work.md, personal.md: where each area's
 │                          boards, repos and projects live
 ├── log.md
-└── bin/grapevine          the CLI (agents call this, you don't need to)
+└── bin/tapri          the CLI (agents call this, you don't need to)
 ```
 
 Everything is Markdown. Read it, edit it by hand, grep it, back it up however
-you like. No server, no database, no account, and grapevine itself
+you like. No server, no database, no account, and tapri itself
 sends nothing anywhere.
 
 ## Keeping agents honest
@@ -95,12 +99,12 @@ Agents are confident and occasionally sloppy: an invented status, a message
 tag that nobody searches for, a link between projects written on one side
 only. Each mistake looks harmless and quietly breaks something later.
 
-`grapevine check` validates the whole folder against `schema.json`. It runs
+`tapri check` validates the whole folder against `schema.json`. It runs
 automatically after every file edit through each agent's hook system, so a
 bad edit is caught in the same turn it was made:
 
 ```
-$ grapevine check
+$ tapri check
 error: projects/payments/STATUS.md: Overall status 'Mostly done' not in ⚪ Not Started, 🟡 In Progress, ...
 warn:  projects/cli/STATUS.md: 134 lines (> 100); move old messages to session-log.md
 1 error(s), 1 warning(s)
@@ -116,10 +120,10 @@ warn:  projects/cli/STATUS.md: 134 lines (> 100); move old messages to session-l
 | Cursor | paste one line into User Rules (no global file exists) | reads `~/.agents/skills` natively | `postToolUse` hook |
 
 **Status: v0.1, early.** Instructions and skills have been tested in real Claude
-Code and Codex sessions. The Codex, Gemini CLI and Cursor hooks are written from
-each tool's documentation and not yet tested inside those tools. Without a
-working hook, agents still follow the "run check after editing" rule in
-`AGENTS.md`.
+Code and Codex sessions, and the hook in Codex CLI 0.177. The Gemini CLI and
+Cursor hooks are written from each tool's documentation and not yet tested inside
+those tools. Without a working hook, agents still follow the "run check after
+editing" rule in `AGENTS.md`.
 
 Anything else that reads `AGENTS.md` or `~/.agents/skills` gets the
 instructions, memory and projects too.
@@ -130,22 +134,22 @@ You only need the first three. The rest are what your agents call.
 
 | Command | Who runs it | What it does |
 |---|---|---|
-| `npx github:ankitbrahmbhatt1997/grapevine` | you, once | Create `~/.agents` and connect your agents |
-| `grapevine doctor` | you | Show which agents are connected and whether each can see the folder |
-| `grapevine uninstall` | you | Remove exactly what setup added; your notes stay |
-| `grapevine new <name> <area>` | agents | Create a project from the template |
-| `grapevine link <a> <b> <parent\|child\|sibling>` | agents | Relate two projects, writing both sides |
-| `grapevine check` | agents, hooks | Validate everything against the schema |
+| `npx github:ankitbrahmbhatt1997/tapri` | you, once | Create `~/.agents` and connect your agents |
+| `tapri doctor` | you | Show which agents are connected and whether each can see the folder |
+| `tapri uninstall` | you | Remove exactly what setup added; your notes stay |
+| `tapri new <name> <area>` | agents | Create a project from the template |
+| `tapri link <project> <parent\|child\|sibling> <target>` | agents | Relate two projects, writing both sides |
+| `tapri check` | agents, hooks | Validate everything against the schema |
 
 ## Setup never overwrites your files
 
 - Setup lists every change and asks first. Nothing runs without a yes
   (or `--yes`).
-- Existing files are backed up once as `<file>.grapevine-backup`.
+- Existing files are backed up once as `<file>.tapri-backup`.
 - Markdown files get a marked block appended; JSON hook files get one entry
   added next to your existing hooks.
-- `grapevine uninstall` removes exactly those blocks, entries and links, and
-  deletes files only if grapevine created them. `~/.agents` stays.
+- `tapri uninstall` removes exactly those blocks, entries and links, and
+  deletes files only if tapri created them. `~/.agents` stays.
 
 ## Customising
 
@@ -159,11 +163,11 @@ You only need the first three. The rest are what your agents call.
 
 Agents already read and write files better than any other interface. Files
 are private, diffable, survive switching tools, and need nothing running.
-Grapevine is a folder layout, a schema and a checker. That's all.
+Tapri is a folder layout, a schema and a checker. That's all.
 
 ## Known limitations
 
-Grapevine is built for one developer running several agents on one machine.
+Tapri is built for one developer running several agents on one machine.
 Here is what it doesn't handle yet.
 
 **No locking.** Two agents editing the same `STATUS.md` at the same moment
@@ -179,7 +183,7 @@ agent can read and change everything. Orchestrating agents across a whole
 organisation needs a real backend, and this isn't one.
 
 **Notes, not live orchestration.** Agents coordinate by leaving notes for
-whoever opens the project next. Grapevine doesn't start agents, hand tasks to
+whoever opens the project next. Tapri doesn't start agents, hand tasks to
 a running agent, or wait for results. Pair it with a tool that does, if you
 need that.
 

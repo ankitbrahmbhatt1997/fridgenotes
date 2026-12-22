@@ -30,7 +30,7 @@ grep -l "\`$(basename "$(git rev-parse --show-toplevel)")\`" ~/.agents/projects/
    - Decisions made → **Open Decisions** with ✅; unresolved questions → ❌.
    - Next steps + gotchas the next agent needs (env, access, branches, PR links).
    - Long detail (designs, research, debugging narratives) → `context.md` (or a better-named topic doc), linked from **Docs**. Keep STATUS.md lean.
-3. **Create** with `~/.agents/bin/grapevine new <name> <area>` (area must be a hub in `~/.agents/areas/`; ask if unclear). It writes a valid header (status ⚪ Not Started, Related none). Then fill every section, replace the `{name}` placeholder row with real participants, and set Overall status. Never use HTML comments (`grapevine check` rejects them). Start **Messages** with one `👀 Read` broadcast from you summarizing the kickoff.
+3. **Create** with `~/.agents/bin/tapri new <name> <area>` (area must be a hub in `~/.agents/areas/`; ask if unclear). It writes a valid header (status ⚪ Not Started, Related none). Then fill every section, replace the `{name}` placeholder row with real participants, and set Overall status. Never use HTML comments (`tapri check` rejects them). Start **Messages** with one `👀 Read` broadcast from you summarizing the kickoff.
 4. **Show the user** the path, the participant list, and the next steps. Ask them to correct anything you inferred.
 
 Don't invent facts the thread didn't establish — leave a ❌ open decision or a `TODO:` instead.
@@ -67,8 +67,8 @@ Set Overall status to `✅ Done`, write a final Current State, move remaining me
 Every enum and required field lives in `~/.agents/schema.json`: project status, participant status, message tags, relations, memory types, log format. Never invent a value; if none fits, ask the user to extend the schema.
 - **Relations:** only `parent`, `child`, `sibling`, and only for a real dependency the user stated or the thread established — never topic similarity. Never edit `Related:` by hand:
   ```bash
-  ~/.agents/bin/grapevine link <project> <relation> <target>   # target becomes project's <relation>; inverse written on target
-  ~/.agents/bin/grapevine unlink <project> <target>
+  ~/.agents/bin/tapri link <project> <relation> <target>   # target becomes project's <relation>; inverse written on target
+  ~/.agents/bin/tapri unlink <project> <target>
   ```
-- **Validate** after any edit in `~/.agents`: `~/.agents/bin/grapevine check` (hooks run it automatically after edits where the agent supports hooks). Fix every error before finishing.
+- **Validate** after any edit in `~/.agents`: `~/.agents/bin/tapri check` (hooks run it automatically after edits where the agent supports hooks). Fix every error before finishing.
 - Catching up: when listing related projects, include both directions — they're always reciprocal.

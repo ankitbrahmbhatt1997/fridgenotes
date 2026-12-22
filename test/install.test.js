@@ -14,7 +14,7 @@ const ALL = ['claude', 'codex', 'gemini', 'cursor'];
 
 /** A fake home with all four tools installed and some pre-existing user config. */
 function makeHome() {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'grapevine-home-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tapri-home-'));
   for (const dir of ['.claude', '.codex', '.gemini', '.cursor']) fs.mkdirSync(path.join(home, dir));
   fs.writeFileSync(path.join(home, '.claude', 'CLAUDE.md'), '# My rules\nAlways use tabs.\n');
   fs.writeFileSync(path.join(home, '.claude', 'settings.json'),
@@ -42,9 +42,9 @@ test('install wires all four tools and the workspace is valid', () => {
   assert.strictEqual(claude.hooks.PostToolUse.length, 2, 'existing hook kept, ours added');
   assert.strictEqual(fs.readlinkSync(path.join(ctx.home, '.codex', 'AGENTS.md')), path.join(ctx.root, 'AGENTS.md'));
   assert.match(read(ctx.home, '.gemini', 'GEMINI.md'), /^Be brief\.\n[\s\S]*Read ~\/\.agents\/AGENTS\.md/);
-  assert.match(JSON.parse(read(ctx.home, '.codex', 'hooks.json')).hooks.PostToolUse[0].hooks[0].command, /grapevine" hook --harness codex$/);
+  assert.match(JSON.parse(read(ctx.home, '.codex', 'hooks.json')).hooks.PostToolUse[0].hooks[0].command, /tapri" hook --harness codex$/);
   assert.strictEqual(JSON.parse(read(ctx.home, '.cursor', 'hooks.json')).version, 1);
-  assert.ok(fs.existsSync(path.join(ctx.home, '.claude', 'settings.json.grapevine-backup')));
+  assert.ok(fs.existsSync(path.join(ctx.home, '.claude', 'settings.json.tapri-backup')));
 });
 
 test('install is idempotent: nothing left to do the second time', () => {
@@ -66,7 +66,7 @@ test('a custom AGENTS_HOME is written into the copied instructions', () => {
   const ctx = makeHome();
   ctx.root = path.join(ctx.home, 'notes', 'agents');
   install.createWorkspace(TEMPLATE, ctx.root, ctx.home);
-  assert.match(read(ctx.root, 'AGENTS.md'), /~\/notes\/agents\/bin\/grapevine check/);
+  assert.match(read(ctx.root, 'AGENTS.md'), /~\/notes\/agents\/bin\/tapri check/);
 });
 
 test('uninstall restores user files exactly and keeps the workspace', () => {
@@ -83,7 +83,7 @@ test('uninstall restores user files exactly and keeps the workspace', () => {
   assert.strictEqual(read(ctx.home, '.gemini', 'GEMINI.md'), before.gemini);
   assert.ok(!fs.existsSync(path.join(ctx.home, '.codex', 'AGENTS.md')));
   assert.ok(!fs.existsSync(path.join(ctx.home, '.claude', 'skills', 'project-status')));
-  assert.ok(!fs.existsSync(path.join(ctx.home, '.cursor', 'hooks.json')), 'file grapevine created is removed');
+  assert.ok(!fs.existsSync(path.join(ctx.home, '.cursor', 'hooks.json')), 'file tapri created is removed');
   assert.ok(!fs.existsSync(path.join(ctx.home, '.codex', 'hooks.json')));
   assert.ok(fs.existsSync(path.join(ctx.root, 'AGENTS.md')));
 });
@@ -99,17 +99,17 @@ test('hook responses match what each tool reads back', () => {
 });
 
 test('hook only checks when the edit touched the workspace', () => {
-  const home = '/Users/a';
   const root = '/Users/a/.agents';
-  assert.ok(install.touchesWorkspace('{"tool_input":{"file_path":"/Users/a/.agents/log.md"}}', root, home));
-  assert.ok(install.touchesWorkspace('{"tool_input":{"command":"cat ~/.agents/log.md"}}', root, home));
-  assert.ok(!install.touchesWorkspace('{"tool_input":{"file_path":"/Users/a/code/app.js"}}', root, home));
+  assert.ok(install.touchesWorkspace('{"tool_input":{"file_path":"/Users/a/.agents/log.md"}}', root));
+  assert.ok(install.touchesWorkspace('{"tool_input":{"command":"cat ~/.agents/log.md"}}', root));
+  assert.ok(install.touchesWorkspace('{"cwd":"/Users/a/code","tool_input":{"command":"rm ../.agents/log.md"}}', root));
+  assert.ok(!install.touchesWorkspace('{"tool_input":{"file_path":"/Users/a/code/app.js"}}', root));
 });
 
 test('end to end: installed launcher runs check and the hook feeds errors back', () => {
   const ctx = makeHome();
   installAll(ctx);
-  const launcher = path.join(ctx.root, 'bin', 'grapevine');
+  const launcher = path.join(ctx.root, 'bin', 'tapri');
   const env = Object.assign({}, process.env, { HOME: ctx.home, AGENTS_HOME: ctx.root });
   assert.match(execFileSync(launcher, ['check'], { env, encoding: 'utf8' }), /0 error\(s\)/);
   execFileSync(launcher, ['new', 'demo', 'work'], { env });
