@@ -53,6 +53,20 @@ test('install is idempotent: nothing left to do the second time', () => {
   assert.deepStrictEqual(install.planInstall(ctx, ALL), []);
 });
 
+test('a CLAUDE.md the user linked to AGENTS.md is left alone by install and uninstall', () => {
+  const ctx = makeHome();
+  const claudeMd = path.join(ctx.home, '.claude', 'CLAUDE.md');
+  fs.unlinkSync(claudeMd);
+  fs.symlinkSync('../.agents/AGENTS.md', claudeMd);
+  install.createWorkspace(TEMPLATE, ctx.root, ctx.home);
+  const before = read(ctx.root, 'AGENTS.md');
+  installAll(ctx);
+  assert.strictEqual(read(ctx.root, 'AGENTS.md'), before, 'AGENTS.md must not import itself');
+  assert.deepStrictEqual(install.planInstall(ctx, ALL), []);
+  install.uninstall(ctx);
+  assert.strictEqual(fs.readlinkSync(claudeMd), '../.agents/AGENTS.md');
+});
+
 test('an existing workspace is never overwritten', () => {
   const ctx = makeHome();
   fs.mkdirSync(ctx.root);

@@ -110,7 +110,9 @@ const HARNESSES = {
       const agentsTilde = tildePath(ctx.home, path.join(ctx.root, 'AGENTS.md'));
       const memoryTilde = tildePath(ctx.home, path.join(ctx.root, 'memory', 'MEMORY.md'));
       const actions = [];
-      if (!readText(claudeMd).includes(`@${agentsTilde}`)) {
+      // A CLAUDE.md linked to AGENTS.md already loads it; writing through the link would make AGENTS.md import itself.
+      const linked = linkTarget(claudeMd) === path.join(ctx.root, 'AGENTS.md');
+      if (!linked && !readText(claudeMd).includes(`@${agentsTilde}`)) {
         actions.push({ harness: 'claude', type: 'block', file: claudeMd, body: `@${agentsTilde}\n@${memoryTilde}`, describe: `import ${agentsTilde} and memory in ~/.claude/CLAUDE.md` });
       }
       for (const skill of skillNames(ctx.root)) {
@@ -261,6 +263,7 @@ function uninstall(ctx) {
     for (const entry of fs.readdirSync(dir)) {
       const file = path.join(dir, entry);
       if (linkTarget(file) === path.join(ctx.root, 'AGENTS.md')) {
+        if (name === 'claude') continue; // setup never links CLAUDE.md, so this link is the user's
         fs.unlinkSync(file);
         removed.push(file);
       } else if (entry.endsWith('.md') && readText(file).includes(BLOCK_START)) {
