@@ -74,6 +74,7 @@ async function init(assumeYes) {
     actions.forEach(install.applyAction);
   }
   harnesses.filter((name) => install.HARNESSES[name].note).forEach((name) => console.log(`\n${name}: ${install.HARNESSES[name].note}`));
+  console.log(`\nCheck the setup any time with ${install.tildePath(home, path.join(root, 'bin', 'tapri'))} doctor`);
   console.log(`\nDone. Open any agent and try: "Start a project called demo in the personal area."`);
   return printCheck();
 }

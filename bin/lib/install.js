@@ -97,7 +97,7 @@ function instructionAction(harness, file, ctx) {
 function hookAction(harness, file, event, entry, ctx, base) {
   const config = readJson(file);
   if (hasOurHook(config, event)) return null;
-  return { harness, type: 'hook', file, event, entry, base: base || {}, describe: `add an ${event} hook to ${tildePath(ctx.home, file)} that runs tapri check after edits` };
+  return { harness, type: 'hook', file, event, entry, base: base || {}, describe: `add the ${event} hook to ${tildePath(ctx.home, file)} that runs tapri check after edits` };
 }
 
 /** Every agent tool tapri knows how to wire. `dir` decides whether the tool is installed. */

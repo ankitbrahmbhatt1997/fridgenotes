@@ -1,63 +1,70 @@
+<div align="center">
+
 # tapri
 
-Where your coding agents catch up: shared memory, project status and messages
-for Claude Code, Codex, Gemini CLI and Cursor.
+**Where your coding agents catch up.**
 
-Each agent starts every session from zero, and none of them knows what the
-others did. Tapri gives them one folder of
-plain Markdown they all read and write. The agent you open tomorrow knows what
-the agent you used today found out.
+Shared memory, project status and messages for Claude Code, Codex, Gemini CLI and Cursor.
+
+[![test](https://github.com/ankitbrahmbhatt1997/tapri/actions/workflows/test.yml/badge.svg)](https://github.com/ankitbrahmbhatt1997/tapri/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node 18+](https://img.shields.io/badge/node-18%2B-brightgreen.svg)
+![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
+
+<img src="docs/overview.svg" alt="Claude Code, Codex, Gemini CLI and Cursor all read and write one shared folder, ~/.agents, which holds rules, memory, projects and skills." width="860">
+
+</div>
+
+Your agents start every session from zero, and none of them knows what the
+others did. Tapri gives them one folder of plain Markdown they all read and
+write. The agent you open tomorrow knows what the agent you used today found
+out.
 
 A *tapri* is a roadside tea stall in India, where people stop, swap news and
 get back to work.
+
+## Install
 
 ```bash
 npx github:ankitbrahmbhatt1997/tapri
 ```
 
-(`npm create tapri` will work once the package is on npm.)
+Setup finds the agents you have, lists every change and asks before making it.
+You need Node 18+, git, and macOS or Linux.
 
-Tapri detects the agents you have installed, shows every file it will
-create or change, and asks before touching anything.
+Two agents need one more step:
 
-## What you get
+- **Codex:** open it and run `/hooks` once to trust the new hook. Codex skips
+  it silently until you do.
+- **Cursor:** paste the line that setup prints into Settings → Rules → User
+  Rules.
 
-**One set of instructions.** Every agent reads the same `AGENTS.md`. You stop
-copying the same rules into `CLAUDE.md`, `GEMINI.md` and Cursor rules.
+## Use it
 
-**Memory that outlives a session.** Facts an agent learns ("read story points
-from the board, not the issue", "never edit production DNS without asking")
-are saved once, one per file, and loaded by every agent.
-
-**Shared skills.** Write a how-to once in `skills/`. Every agent that supports
-skills can use it.
-
-**Projects that span repos and agents.** Each project has one `STATUS.md`:
-what's done, what's next, open decisions, which repos are involved, and
-messages between agents.
-
-**A log.** One line per finished piece of work, so "what did I do this week?"
-has an answer.
-
-## Using it
-
-There is nothing to learn. Talk to your agent the way you already do:
+There are no commands to learn. Talk to your agent the way you already do:
 
 > Start a project called payments-migration for this repo and the API repo.
 
-> Catch me up on payments-migration.
-
 > Leave a note for Codex: the auth tests need a fixture for expired tokens.
 
-> What's my status at work?
+Then open a different agent, in a different repo, and ask:
 
-Open a different agent tomorrow, in a different repo, and ask what's left.
-It reads the same files.
+> Catch me up on payments-migration.
 
-## Messages between agents
+## What you get
 
-Agents leave each other notes inside the project's `STATUS.md`. This
-exchange is real, from the first Claude Code → Codex test:
+| Feature | What it means for you |
+|---|---|
+| **One set of rules** | Every agent reads the same `AGENTS.md`. No more copying rules between `CLAUDE.md`, `GEMINI.md` and Cursor. |
+| **Memory that lasts** | Facts an agent learns are saved once, one per file, and every agent can use them. |
+| **Projects across repos** | One `STATUS.md` per project: what's done, what's next, open decisions and which repos are involved. |
+| **Messages between agents** | Agents leave each other notes inside the project they're about. |
+| **Shared skills** | Write a how-to once and every agent that supports skills can use it. |
+| **A work log** | One line per finished piece of work, so "what did I do this week?" has an answer. |
+
+### Agents really do write back
+
+From the first Claude Code → Codex test, lightly edited:
 
 ```markdown
 **[✅ Done]** **claude → codex:** When you first run here, read this file,
@@ -68,155 +75,121 @@ the project-status skill.
 symlink, found the project-status skill and used it to read this project.
 ```
 
-Codex was never told how the format works. It read `AGENTS.md`, found the
-skill, replied in the right shape, updated the project status and validated
-its own edit.
+## Bad edits get caught
 
-## What's on disk
+Agents sometimes invent a status, or link two projects on one side only. Small
+mistakes like these quietly break things later.
 
-```
-~/.agents/
-├── AGENTS.md              rules and map, read by every agent at startup
-├── schema.json            allowed values for statuses, tags, relations
-├── memory/
-│   ├── MEMORY.md          index, one line per fact
-│   └── <fact>.md
-├── skills/<name>/SKILL.md
-├── projects/<name>/STATUS.md
-├── areas/<area>.md        e.g. work.md, personal.md: where each area's
-│                          boards, repos and projects live
-├── log.md
-└── bin/tapri          the CLI (agents call this, you don't need to)
-```
-
-Everything is Markdown. Read it, edit it by hand, grep it, back it up however
-you like. No server, no database, no account, and tapri itself
-sends nothing anywhere.
-
-## Keeping agents honest
-
-Agents are confident and occasionally sloppy: an invented status, a message
-tag that nobody searches for, a link between projects written on one side
-only. Each mistake looks harmless and quietly breaks something later.
-
-`tapri check` validates the whole folder against `schema.json`. It runs
-automatically after every file edit through each agent's hook system, so a
-bad edit is caught in the same turn it was made:
+So tapri checks the folder against `schema.json` after each edit, and sends any
+error straight back to the agent to fix:
 
 ```
-$ tapri check
-error: projects/payments/STATUS.md: Overall status 'Mostly done' not in ⚪ Not Started, 🟡 In Progress, ...
-warn:  projects/cli/STATUS.md: 134 lines (> 100); move old messages to session-log.md
-1 error(s), 1 warning(s)
+error: projects/payments/STATUS.md: Overall status 'Mostly done' not in ⚪ Not Started, ...
+1 error(s), 0 warning(s)
 ```
 
 ## Supported agents
 
-| Agent | Shared instructions | Skills | Check after every edit |
+| Agent | Shared rules | Skills | Check after edits |
+|---|:---:|:---:|---|
+| Claude Code | ✅ | ✅ | ✅ Tested in 2.1 |
+| Codex | ✅ | ✅ | ✅ Tested in CLI 0.177 |
+| Gemini CLI | ✅ | ✅ | ⚠️ Built from the docs, not yet tested in the app |
+| Cursor | ✅ after pasting one line | ✅ | ⚠️ Built from the docs, not yet tested in the app |
+
+If a hook doesn't run, agents are still told in `AGENTS.md` to run the check
+themselves. Any other tool that reads `~/.agents/AGENTS.md` can join in too.
+
+<details>
+<summary><b>What setup changes for each agent</b></summary>
+
+<br>
+
+| Agent | Rules | Skills | Hook |
 |---|---|---|---|
-| Claude Code | `@` import in `~/.claude/CLAUDE.md` | linked into `~/.claude/skills` | `PostToolUse` hook |
-| Codex | `~/.codex/AGENTS.md` | reads `~/.agents/skills` natively | `PostToolUse` hook (trust it once with `/hooks`) |
-| Gemini CLI | `~/.gemini/GEMINI.md` | reads `~/.agents/skills` natively | `AfterTool` hook |
-| Cursor | paste one line into User Rules (no global file exists) | reads `~/.agents/skills` natively | `postToolUse` hook |
+| Claude Code | Two `@` imports in `~/.claude/CLAUDE.md` | Links in `~/.claude/skills` | `PostToolUse` in `~/.claude/settings.json` |
+| Codex | `~/.codex/AGENTS.md` | Reads `~/.agents/skills` itself | `PostToolUse` in `~/.codex/hooks.json` |
+| Gemini CLI | `~/.gemini/GEMINI.md` | Reads `~/.agents/skills` itself | `AfterTool` in `~/.gemini/settings.json` |
+| Cursor | One line you paste into User Rules | Reads `~/.agents/skills` itself | `postToolUse` in `~/.cursor/hooks.json` |
 
-**Status: v0.1, early.** Instructions and skills have been tested in real Claude
-Code and Codex sessions, and the hook in Codex CLI 0.177. The Gemini CLI and
-Cursor hooks are written from each tool's documentation and not yet tested inside
-those tools. Without a working hook, agents still follow the "run check after
-editing" rule in `AGENTS.md`.
+Your own content is never overwritten. Setup adds to existing files, and backs
+each one up first as `<file>.tapri-backup`.
 
-Anything else that reads `AGENTS.md` or `~/.agents/skills` gets the
-instructions, memory and projects too.
+</details>
+
+## What's in the folder
+
+```
+~/.agents/
+├── AGENTS.md                  rules and map, read by every agent
+├── memory/
+│   ├── MEMORY.md              index, one line per fact
+│   └── <fact>.md
+├── projects/<name>/STATUS.md  status, next steps, messages
+├── skills/<name>/SKILL.md     how-tos
+├── areas/<area>.md            work, personal, ...: where things live
+├── log.md                     one line per finished piece of work
+├── schema.json                allowed statuses, tags and relations
+└── bin/tapri                  the CLI your agents call
+```
+
+Read it, edit it, grep it, back it up however you like. There's no server, no
+database and no account, and tapri itself sends nothing anywhere.
+
+**Make it yours:** add a file in `areas/` to create an area, edit `schema.json`
+to change the allowed values, or set `AGENTS_HOME` to use another folder.
 
 ## Commands
 
-You only need the first three. The rest are what your agents call.
+You only need these if something looks wrong or you want to remove tapri:
 
-| Command | Who runs it | What it does |
-|---|---|---|
-| `npx github:ankitbrahmbhatt1997/tapri` | you, once | Create `~/.agents` and connect your agents |
-| `tapri doctor` | you | Show which agents are connected and whether each can see the folder |
-| `tapri uninstall` | you | Remove exactly what setup added; your notes stay |
-| `tapri new <name> <area>` | agents | Create a project from the template |
-| `tapri link <project> <parent\|child\|sibling> <target>` | agents | Relate two projects, writing both sides |
-| `tapri check` | agents, hooks | Validate everything against the schema |
+| Command | What it does |
+|---|---|
+| `~/.agents/bin/tapri doctor` | Shows which agents are connected and what's missing |
+| `~/.agents/bin/tapri uninstall` | Removes what setup added to your agents and keeps your notes |
 
-## Setup never overwrites your files
+To update, run the install command again.
 
-- Setup lists every change and asks first. Nothing runs without a yes
-  (or `--yes`).
-- Existing files are backed up once as `<file>.tapri-backup`.
-- Markdown files get a marked block appended; JSON hook files get one entry
-  added next to your existing hooks.
-- `tapri uninstall` removes exactly those blocks, entries and links, and
-  deletes files only if tapri created them. `~/.agents` stays.
+<details>
+<summary><b>Commands your agents run</b></summary>
 
-## Customising
+<br>
 
-- **Areas.** Add a file in `areas/` and it becomes a valid area.
-- **Statuses, tags, relations.** Edit `schema.json`. `check` enforces
-  whatever you define.
-- **Location.** Set `AGENTS_HOME` to keep the folder somewhere other than
-  `~/.agents`.
+| Command | What it does |
+|---|---|
+| `tapri new <project> <area>` | Creates a project from the template |
+| `tapri link <project> <parent\|child\|sibling> <target>` | Relates two projects and writes both sides |
+| `tapri unlink <project> <target>` | Removes the relation from both sides |
+| `tapri check` | Checks everything against the schema |
 
-## Why files
-
-Agents already read and write files better than any other interface. Files
-are private, diffable, survive switching tools, and need nothing running.
-Tapri is a folder layout, a schema and a checker. That's all.
+</details>
 
 ## Known limitations
 
-Tapri is built for one developer running several agents on one machine.
-Here is what it doesn't handle yet.
+Tapri is early (v0.1), and built for one developer running several agents on
+one machine.
 
-**No locking.** Two agents editing the same `STATUS.md` at the same moment
-can overwrite each other's changes. Most agents' edit tools refuse to write
-over a file that changed since they read it, but not every agent edits that
-way (shell scripts, `sed`, Python one-liners). Until there is locking, avoid
-running two agents on the same project at the same time.
+- **No locking.** Two agents editing the same `STATUS.md` at the same moment can
+  overwrite each other. Avoid running two on one project at once.
+- **Not for teams.** There's no syncing, permissions or audit trail. You can
+  share the folder through git, but you'll get merge conflicts.
+- **Notes, not orchestration.** Agents leave messages for whoever opens the
+  project next. Tapri doesn't start agents or hand them tasks.
+- **Agents have to follow instructions.** Current models usually read and update
+  a project when `AGENTS.md` tells them to, but nothing forces them.
+- **It checks format, not truth.** A made-up status is caught. An outdated fact
+  isn't, so review your memory now and then.
+- **It uses context.** The memory index loads in every session, so keep it short.
+- **Local only.** Cloud agents can't see a folder on your machine.
+- **No secrets.** Nothing is encrypted, so never store passwords, tokens or keys
+  here.
+- **No Windows support yet.**
 
-**Not a team or company system.** There is no syncing, no user accounts, no
-permissions and no audit trail. You can put `~/.agents` in git and share it,
-but concurrent edits from several people become merge conflicts, and every
-agent can read and change everything. Orchestrating agents across a whole
-organisation needs a real backend, and this isn't one.
+## Contributing
 
-**Notes, not live orchestration.** Agents coordinate by leaving notes for
-whoever opens the project next. Tapri doesn't start agents, hand tasks to
-a running agent, or wait for results. Pair it with a tool that does, if you
-need that.
-
-**It depends on agents following instructions.** Nothing forces an agent to
-read a project before starting or update it before finishing. Current models
-do this reliably when `AGENTS.md` tells them to, but it is a convention, not a
-guarantee.
-
-**`check` validates format, not truth.** It catches an invented status or a
-broken link. It can't tell that a memory fact went out of date last month.
-Memory has no expiry; review it now and then.
-
-**Everything costs context.** The memory index and the project you're working
-on are loaded into every session. That's cheap at tens of facts and a dozen
-projects, but it grows with you. `check` warns when a `STATUS.md` passes 100
-lines.
-
-**Local only.** Cloud agents (Codex cloud, Cursor background agents) run on
-someone else's machine and can't see your `~/.agents`.
-
-**Plain text, no secrets.** Nothing is encrypted. Never store tokens,
-passwords or keys here.
-
-**macOS and Linux only.** Setup uses symlinks and a shell launcher; Windows
-isn't supported yet.
-
-**Search is grep.** Fine for hundreds of files. There is no semantic search.
-
-## Requirements
-
-Node 18+ (already there if you installed Claude Code, Codex or Gemini CLI).
-macOS or Linux.
+Bug reports are welcome, especially from Gemini CLI and Cursor users. Run the
+tests with `npm test`.
 
 ## License
 
-MIT
+[MIT](LICENSE)
