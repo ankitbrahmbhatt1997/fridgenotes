@@ -34,8 +34,10 @@ You need Node 18+, git, and macOS or Linux.
 
 Two agents need one more step:
 
-- **Codex:** open it and run `/hooks` once to trust the new hooks. Codex skips
-  them silently until you do. Do this again after an update that adds a hook.
+- **Codex:** open Codex in a terminal, type `/hooks` in the chat box, and
+  approve the tapri hooks it lists. Codex won't run a new hook until you've
+  approved it, and it doesn't warn you. Do this again after an update that adds
+  or changes a hook.
 - **Cursor:** paste the line that setup prints into Settings → Rules → User
   Rules.
 
@@ -47,6 +49,8 @@ There are no commands to learn. Talk to your agent the way you already do:
 
 > Leave a note for Codex: the auth tests need a fixture for expired tokens.
 
+> From now on, use pnpm instead of npm. Remember that.
+
 Then open a different agent, in a different repo, and ask:
 
 > Catch me up on payments-migration.
@@ -56,7 +60,7 @@ Then open a different agent, in a different repo, and ask:
 | Feature | What it means for you |
 |---|---|
 | **One set of rules** | Say it once, and every agent follows it in every project. They all read the same `AGENTS.md`. No more copying rules between `CLAUDE.md`, `GEMINI.md` and Cursor. |
-| **Memory that lasts** | Facts an agent learns are saved once, one per file, and every agent can use them. |
+| **Memory that lasts** | Say "remember this" and your agent asks where it belongs: everywhere or just this project. Global facts are saved once, and every agent can use them. |
 | **Projects across repos** | One `STATUS.md` per project: what's done, what's next, open decisions and which repos are involved. |
 | **Messages between agents** | Agents leave each other notes inside the project they're about. The other agent sees them when it next runs, and an idle Claude Code or Codex session can be woken to read them. |
 | **Shared skills** | Write a how-to once and every agent that supports skills can use it. |
@@ -187,7 +191,10 @@ You only need these if something looks wrong or you want to remove tapri:
 | `~/.agents/bin/tapri live on` or `off` | Lets messages wake idle sessions, or not |
 | `~/.agents/bin/tapri uninstall` | Removes what setup added to your agents and keeps your notes |
 
-To update, run the install command again.
+To update, run the install command again. It adds new hooks but never overwrites
+your files, so new instructions in the template's `AGENTS.md` and skills don't
+reach a folder you already have. Compare them with
+[`template/`](template) and copy what you want.
 
 <details>
 <summary><b>Commands your agents run</b></summary>
