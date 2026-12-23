@@ -10,6 +10,9 @@ const BLOCK_START = '<!-- tapri:start -->';
 const BLOCK_END = '<!-- tapri:end -->';
 const HOOK_PATTERN = /tapri"? hook --harness/;
 const BACKUP_SUFFIX = '.tapri-backup';
+const SHOWS_MESSAGES = 'shows new messages and asks where to save things you want remembered';
+/** A little over the watcher's own limit (LIVE_HOURS in inbox.js), so it ends by itself. */
+const WATCH_TIMEOUT_SECONDS = 4 * 60 * 60 + 60;
 
 /** `~/x` style path for files agents read; absolute paths stay as they are outside home. */
 function tildePath(home, file) {
@@ -94,10 +97,10 @@ function instructionAction(harness, file, ctx) {
   return { harness, type: 'block', file, body, describe: `add a pointer to ${agentsTilde} in ${tildePath(ctx.home, file)}` };
 }
 
-function hookAction(harness, file, event, entry, ctx, base) {
+function hookAction(harness, file, event, entry, ctx, base, purpose = 'runs tapri check after edits and shows new messages') {
   const config = readJson(file);
   if (hasOurHook(config, event)) return null;
-  return { harness, type: 'hook', file, event, entry, base: base || {}, describe: `add the ${event} hook to ${tildePath(ctx.home, file)} that runs tapri check after edits` };
+  return { harness, type: 'hook', file, event, entry, base: base || {}, describe: `add the ${event} hook to ${tildePath(ctx.home, file)} that ${purpose}` };
 }
 
 /** Every agent tool tapri knows how to wire. `dir` decides whether the tool is installed. */
@@ -121,6 +124,11 @@ const HARNESSES = {
       }
       actions.push(hookAction('claude', path.join(claudeDir, 'settings.json'), 'PostToolUse',
         { matcher: 'Edit|Write|MultiEdit|NotebookEdit|Bash', hooks: [{ type: 'command', command: `${command} --harness claude` }] }, ctx));
+      actions.push(hookAction('claude', path.join(claudeDir, 'settings.json'), 'UserPromptSubmit',
+        { hooks: [{ type: 'command', command: `${command} --harness claude` }] }, ctx, {}, SHOWS_MESSAGES));
+      // Runs beside an idle session and wakes it (exit 2) when a message arrives.
+      actions.push(hookAction('claude', path.join(claudeDir, 'settings.json'), 'Stop',
+        { hooks: [{ type: 'command', command: `${command} --harness claude --watch`, asyncRewake: true, timeout: WATCH_TIMEOUT_SECONDS }] }, ctx, {}, 'wakes an idle session when a message arrives (turn off with tapri live off)'));
       return actions;
     },
   },
@@ -132,6 +140,8 @@ const HARNESSES = {
         instructionAction('codex', path.join(codexDir, 'AGENTS.md'), ctx),
         hookAction('codex', path.join(codexDir, 'hooks.json'), 'PostToolUse',
           { matcher: 'apply_patch|Edit|Write|Bash', hooks: [{ type: 'command', command: `${command} --harness codex` }] }, ctx),
+        hookAction('codex', path.join(codexDir, 'hooks.json'), 'UserPromptSubmit',
+          { hooks: [{ type: 'command', command: `${command} --harness codex` }] }, ctx, {}, SHOWS_MESSAGES),
       ];
     },
     note: 'Codex skips new hooks until you trust them: open Codex and run /hooks once.',
@@ -144,6 +154,8 @@ const HARNESSES = {
         instructionAction('gemini', path.join(geminiDir, 'GEMINI.md'), ctx),
         hookAction('gemini', path.join(geminiDir, 'settings.json'), 'AfterTool',
           { matcher: 'write_file|replace|run_shell_command', hooks: [{ type: 'command', name: 'tapri-check', command: `${command} --harness gemini` }] }, ctx),
+        hookAction('gemini', path.join(geminiDir, 'settings.json'), 'BeforeAgent',
+          { hooks: [{ type: 'command', name: 'tapri-messages', command: `${command} --harness gemini` }] }, ctx, {}, SHOWS_MESSAGES),
       ];
     },
   },
@@ -178,8 +190,10 @@ function planInstall(ctx, harnesses) {
   return harnesses.flatMap((name) => HARNESSES[name].actions(ctx, command)).filter(Boolean);
 }
 
+/** Keep one copy of the user's own file; a file tapri already changed or created is not an original. */
 function backup(file) {
-  if (exists(file) && !exists(file + BACKUP_SUFFIX)) fs.copyFileSync(file, file + BACKUP_SUFFIX);
+  const ours = /hook --harness/.test(readText(file)) || readText(file).includes(BLOCK_START);
+  if (exists(file) && !ours && !exists(file + BACKUP_SUFFIX)) fs.copyFileSync(file, file + BACKUP_SUFFIX);
 }
 
 /** Apply one action. Existing files are backed up once and never overwritten wholesale. */
@@ -221,7 +235,7 @@ function createWorkspace(templateDir, root, home) {
   return created;
 }
 
-/** Copy the CLI into <root>/bin and write a launcher pinned to this Node binary. */
+/** Copy the CLI into <root>/bin and write a launcher pinned to this Node binary and this workspace. */
 function installCli(packageBin, root, nodePath) {
   const bin = path.join(root, 'bin');
   fs.mkdirSync(path.join(bin, 'lib'), { recursive: true });
@@ -231,7 +245,7 @@ function installCli(packageBin, root, nodePath) {
   }
   // ponytail: pinned to the Node that ran init; `tapri doctor` flags it if that Node is removed.
   const launcher = path.join(bin, 'tapri');
-  fs.writeFileSync(launcher, `#!/bin/sh\nexec "${nodePath}" "$(dirname "$0")/tapri.js" "$@"\n`);
+  fs.writeFileSync(launcher, `#!/bin/sh\nbin="$(cd "$(dirname "$0")" && pwd)"\nexport AGENTS_HOME="\${AGENTS_HOME:-$(dirname "$bin")}"\nexec "${nodePath}" "$bin/tapri.js" "$@"\n`);
   fs.chmodSync(launcher, 0o755);
   return launcher;
 }
@@ -283,9 +297,16 @@ function hookResponse(harness, errors) {
   if (errors.length === 0) return { code: 0, stdout: '', stderr: '' };
   const message = 'tapri check failed. Fix these before continuing (allowed values are in schema.json):\n' +
     errors.map((error) => `- ${error}`).join('\n');
-  if (harness === 'gemini') return { code: 0, stdout: JSON.stringify({ hookSpecificOutput: { additionalContext: message } }), stderr: '' };
-  if (harness === 'cursor') return { code: 0, stdout: JSON.stringify({ additional_context: message }), stderr: '' };
+  if (harness === 'gemini' || harness === 'cursor') return contextResponse(harness, 'AfterTool', message);
   return { code: 2, stdout: '', stderr: message }; // Claude Code and Codex: exit 2 sends stderr to the agent
+}
+
+/** Pass `text` to the agent as extra context, the way each tool reads it. */
+function contextResponse(harness, event, text) {
+  if (!text) return { code: 0, stdout: '', stderr: '' };
+  const output = harness === 'cursor' ? { additional_context: text }
+    : { hookSpecificOutput: { hookEventName: event, additionalContext: text } };
+  return { code: 0, stdout: JSON.stringify(output), stderr: '' };
 }
 
 /** Whether a hook payload (raw stdin) mentions the workspace; edits elsewhere skip the check. */
@@ -307,6 +328,7 @@ module.exports = {
   installCli,
   uninstall,
   hookResponse,
+  contextResponse,
   touchesWorkspace,
   tildePath,
 };

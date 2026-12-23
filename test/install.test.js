@@ -124,7 +124,8 @@ test('end to end: installed launcher runs check and the hook feeds errors back',
   const ctx = makeHome();
   installAll(ctx);
   const launcher = path.join(ctx.root, 'bin', 'tapri');
-  const env = Object.assign({}, process.env, { HOME: ctx.home, AGENTS_HOME: ctx.root });
+  const env = Object.assign({}, process.env, { HOME: path.join(ctx.home, 'elsewhere') }); // the launcher knows its own workspace
+  delete env.AGENTS_HOME;
   assert.match(execFileSync(launcher, ['check'], { env, encoding: 'utf8' }), /0 error\(s\)/);
   execFileSync(launcher, ['new', 'demo', 'work'], { env });
   const status = path.join(ctx.root, 'projects', 'demo', 'STATUS.md');

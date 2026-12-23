@@ -1,6 +1,6 @@
 {
   "name": "create-tapri",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared memory, skills and project status for Claude Code, Codex, Gemini CLI and Cursor. Plain Markdown files.",
   "license": "MIT",
   "bin": {

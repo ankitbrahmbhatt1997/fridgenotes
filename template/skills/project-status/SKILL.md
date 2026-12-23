@@ -42,11 +42,11 @@ Don't invent facts the thread didn't establish — leave a ❌ open decision or 
 4. If the header lists `Related` projects, skim their Current State and any messages addressed to this project; open their full files only if needed.
 
 ## Join a project ("add this repo to X")
-Add yourself to **Participants** with your role, and post `📬 New` `{you} → all` saying what you'll do.
+Add yourself to **Participants** with your role, and run `tapri send <project> all "…"` saying what you'll do.
 
 ## Working session
 - **Start:** read STATUS.md; act on `📬 New`/`🔧 In progress` addressed to you or `all`; flip 📬 → 👀 (info) or 🔧 (starting).
-- **During:** anything affecting another participant → `**[📬 New]** **{you} → {them}:** …` under today's `### YYYY-MM-DD` heading. A message for a *different project* goes in that project's STATUS.md.
+- **During:** anything affecting another participant → `~/.agents/bin/tapri send <project> <them> "<message>"`. It writes the `📬 New` entry and tells an open session if it can. A message for a *different project* goes in that project's STATUS.md.
 - **Wrap up / update status:** your 🔧 → `✅ Done — {date}, {PR/outcome}`; update Current State, your participant row, What's Next, `Last updated`. Over ~100 lines → move old messages to `session-log.md` and long write-ups into topic docs. Move, never delete.
 - **Log it:** on every wrap-up, append one line to `~/.agents/log.md`: `YYYY-MM-DD · <project> · <what happened, PR/link>`. Append only.
 

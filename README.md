@@ -34,8 +34,8 @@ You need Node 18+, git, and macOS or Linux.
 
 Two agents need one more step:
 
-- **Codex:** open it and run `/hooks` once to trust the new hook. Codex skips
-  it silently until you do.
+- **Codex:** open it and run `/hooks` once to trust the new hooks. Codex skips
+  them silently until you do. Do this again after an update that adds a hook.
 - **Cursor:** paste the line that setup prints into Settings → Rules → User
   Rules.
 
@@ -55,10 +55,10 @@ Then open a different agent, in a different repo, and ask:
 
 | Feature | What it means for you |
 |---|---|
-| **One set of rules** | Every agent reads the same `AGENTS.md`. No more copying rules between `CLAUDE.md`, `GEMINI.md` and Cursor. |
+| **One set of rules** | Say it once, and every agent follows it in every project. They all read the same `AGENTS.md`. No more copying rules between `CLAUDE.md`, `GEMINI.md` and Cursor. |
 | **Memory that lasts** | Facts an agent learns are saved once, one per file, and every agent can use them. |
 | **Projects across repos** | One `STATUS.md` per project: what's done, what's next, open decisions and which repos are involved. |
-| **Messages between agents** | Agents leave each other notes inside the project they're about. |
+| **Messages between agents** | Agents leave each other notes inside the project they're about. The other agent sees them when it next runs, and an idle Claude Code or Codex session can be woken to read them. |
 | **Shared skills** | Write a how-to once and every agent that supports skills can use it. |
 | **A work log** | One line per finished piece of work, so "what did I do this week?" has an answer. |
 
@@ -75,6 +75,40 @@ the project-status skill.
 symlink, found the project-status skill and used it to read this project.
 ```
 
+## How messages arrive
+
+A message lives in the project's `STATUS.md`, addressed to a repo or an agent.
+
+- **Always:** a session gets new messages with your next prompt, or partway
+  through its work if it's busy. Nobody has to remember to check.
+- **When it can:** a message that names a repo also wakes one idle session
+  there. This works in Claude Code and Codex.
+
+Each message is labelled as coming from another agent, so it isn't mistaken for
+your instructions. A session can be woken three times before it waits for you,
+so two agents can't keep each other running. A woken session uses tokens like
+any other turn. To turn waking off, run `~/.agents/bin/tapri live off`.
+
+## Remember this, but where?
+
+Say "remember this" or "from now on…", and your agent asks before saving:
+
+- **Where:** every project and agent, or only this project.
+- **As what:** a rule (how to work), a memory (a fact) or a skill (steps for a
+  task).
+
+```
+You:    Keep code comments to one line. Remember that.
+Agent:  Should I save this as a global rule for all projects and agents, or
+        just this project?
+You:    Yes, globally.
+```
+
+If you already said it, like "save this as a skill for this repo only", it
+doesn't ask again. Without this, each agent tends to save to its own private
+memory, where your other agents never see it. You can also edit the files
+yourself: global rules are under "Your rules" in `~/.agents/AGENTS.md`.
+
 ## Bad edits get caught
 
 Agents sometimes invent a status, or link two projects on one side only. Small
@@ -90,12 +124,15 @@ error: projects/payments/STATUS.md: Overall status 'Mostly done' not in ⚪ Not 
 
 ## Supported agents
 
-| Agent | Shared rules | Skills | Check after edits |
-|---|:---:|:---:|---|
-| Claude Code | ✅ | ✅ | ✅ Tested in 2.1 |
-| Codex | ✅ | ✅ | ✅ Tested in CLI 0.177 |
-| Gemini CLI | ✅ | ✅ | ⚠️ Built from the docs, not yet tested in the app |
-| Cursor | ✅ after pasting one line | ✅ | ⚠️ Built from the docs, not yet tested in the app |
+| Agent | Shared rules | Skills | Check after edits | Messages with your prompt | Wakes when idle |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Claude Code | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Codex | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Gemini CLI | ✅ | ✅ | ⚠️ | ⚠️ | ❌ |
+| Cursor | ✅ after pasting one line | ✅ | ⚠️ | ⚠️ after edits only | ❌ |
+
+✅ tested in the real app (Claude Code 2.1, Codex CLI 0.177). ⚠️ built from the
+docs, not yet tested in the app.
 
 If a hook doesn't run, agents are still told in `AGENTS.md` to run the check
 themselves. Any other tool that reads `~/.agents/AGENTS.md` can join in too.
@@ -105,11 +142,11 @@ themselves. Any other tool that reads `~/.agents/AGENTS.md` can join in too.
 
 <br>
 
-| Agent | Rules | Skills | Hook |
+| Agent | Rules | Skills | Hooks |
 |---|---|---|---|
-| Claude Code | Two `@` imports in `~/.claude/CLAUDE.md` | Links in `~/.claude/skills` | `PostToolUse` in `~/.claude/settings.json` |
-| Codex | `~/.codex/AGENTS.md` | Reads `~/.agents/skills` itself | `PostToolUse` in `~/.codex/hooks.json` |
-| Gemini CLI | `~/.gemini/GEMINI.md` | Reads `~/.agents/skills` itself | `AfterTool` in `~/.gemini/settings.json` |
+| Claude Code | Two `@` imports in `~/.claude/CLAUDE.md` | Links in `~/.claude/skills` | `PostToolUse`, `UserPromptSubmit` and `Stop` in `~/.claude/settings.json` |
+| Codex | `~/.codex/AGENTS.md` | Reads `~/.agents/skills` itself | `PostToolUse` and `UserPromptSubmit` in `~/.codex/hooks.json` |
+| Gemini CLI | `~/.gemini/GEMINI.md` | Reads `~/.agents/skills` itself | `AfterTool` and `BeforeAgent` in `~/.gemini/settings.json` |
 | Cursor | One line you paste into User Rules | Reads `~/.agents/skills` itself | `postToolUse` in `~/.cursor/hooks.json` |
 
 Your own content is never overwritten. Setup adds to existing files, and backs
@@ -130,7 +167,8 @@ each one up first as `<file>.tapri-backup`.
 ├── areas/<area>.md            work, personal, ...: where things live
 ├── log.md                     one line per finished piece of work
 ├── schema.json                allowed statuses, tags and relations
-└── bin/tapri                  the CLI your agents call
+├── bin/tapri                  the CLI your agents call
+└── .state/                    which messages each session has seen; safe to delete
 ```
 
 Read it, edit it, grep it, back it up however you like. There's no server, no
@@ -146,6 +184,7 @@ You only need these if something looks wrong or you want to remove tapri:
 | Command | What it does |
 |---|---|
 | `~/.agents/bin/tapri doctor` | Shows which agents are connected and what's missing |
+| `~/.agents/bin/tapri live on` or `off` | Lets messages wake idle sessions, or not |
 | `~/.agents/bin/tapri uninstall` | Removes what setup added to your agents and keeps your notes |
 
 To update, run the install command again.
@@ -160,21 +199,25 @@ To update, run the install command again.
 | `tapri new <project> <area>` | Creates a project from the template |
 | `tapri link <project> <parent\|child\|sibling> <target>` | Relates two projects and writes both sides |
 | `tapri unlink <project> <target>` | Removes the relation from both sides |
+| `tapri send <project> <to> "<message>"` | Leaves a message, and wakes an idle session if it can |
 | `tapri check` | Checks everything against the schema |
 
 </details>
 
 ## Known limitations
 
-Tapri is early (v0.1), and built for one developer running several agents on
+Tapri is early (v0.2), and built for one developer running several agents on
 one machine.
 
 - **No locking.** Two agents editing the same `STATUS.md` at the same moment can
   overwrite each other. Avoid running two on one project at once.
 - **Not for teams.** There's no syncing, permissions or audit trail. You can
   share the folder through git, but you'll get merge conflicts.
-- **Notes, not orchestration.** Agents leave messages for whoever opens the
-  project next. Tapri doesn't start agents or hand them tasks.
+- **Notes, not orchestration.** Tapri can wake a session you left open. It
+  doesn't start new agents or hand them tasks.
+- **Waking has limits.** It stops four hours after a session's last activity.
+  Each idle Claude Code session keeps one small background process until then.
+  Codex is only woken by `tapri send`, not by a hand-written message.
 - **Agents have to follow instructions.** Current models usually read and update
   a project when `AGENTS.md` tells them to, but nothing forces them.
 - **It checks format, not truth.** A made-up status is caught. An outdated fact
@@ -183,6 +226,8 @@ one machine.
 - **Local only.** Cloud agents can't see a folder on your machine.
 - **No secrets.** Nothing is encrypted, so never store passwords, tokens or keys
   here.
+- **English only for "remember this".** The agent is prompted to ask when it sees
+  common English phrases, and it may still miss one.
 - **No Windows support yet.**
 
 ## Contributing

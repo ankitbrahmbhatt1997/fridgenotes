@@ -88,13 +88,49 @@ function formatRelated(pairs) {
     .join(', ');
 }
 
-/** Return [name, status] for each data row of the Participants table. */
+/** Return [name, status, repo] for each data row of the Participants table. */
 function parseParticipants(sectionLines) {
   const rows = sectionLines.filter((line) => line.trim().startsWith('|'));
   return rows.slice(2).flatMap((row) => {
     const cells = row.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
-    return cells.length >= 4 ? [[cells[0].replace(/`/g, ''), cells[3]]] : [];
+    return cells.length >= 4 ? [[cells[0].replace(/`/g, ''), cells[3], cells[1]]] : [];
   });
+}
+
+/** Return { tag, sender, recipients, date, body } for each well-formed message in a Messages section. */
+function parseMessages(sectionLines) {
+  const messages = [];
+  let date = null;
+  let current = null;
+  for (const line of sectionLines) {
+    const heading = /^### +(.*)$/.exec(line);
+    const match = MESSAGE_LINE.exec(line);
+    if (heading) {
+      date = (/^\d{4}-\d{2}-\d{2}/.exec(heading[1]) || [null])[0];
+      current = null;
+    } else if (match) {
+      current = { tag: match[1], sender: match[2], recipients: match[3].split(',').map((name) => name.trim()), date, body: line.slice(match[0].length) };
+      messages.push(current);
+    } else if (line.startsWith('**[')) {
+      current = null;
+    } else if (current) {
+      current.body += `\n${line}`;
+    }
+  }
+  messages.forEach((message) => { message.body = message.body.trim(); });
+  return messages;
+}
+
+/** Write through a temp file, so a reader never sees half a file. */
+function writeAtomic(file, text) {
+  const temporary = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, text);
+  fs.renameSync(temporary, file);
+}
+
+/** Today's date where the user is, as YYYY-MM-DD. */
+function localDate(now = new Date()) {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 }
 
 const projectDirs = (root) => {
@@ -346,7 +382,7 @@ function newProject(root, project, area, today) {
   const folder = path.join(root, 'projects', project);
   if (fs.existsSync(folder)) throw new SchemaError(`projects/${project} already exists`);
   const replacements = {
-    'Last updated': today || new Date().toISOString().slice(0, 10),
+    'Last updated': today || localDate(),
     'Overall status': loadSchema(root).project.status[0],
     Area: area,
     Related: 'none',
@@ -363,11 +399,54 @@ function newProject(root, project, area, today) {
   return file;
 }
 
+/** Post a new message in a project's STATUS.md under today's heading. Returns the recipients. */
+function addMessage(root, project, sender, to, body, today = localDate()) {
+  const file = managedStatusPath(root, project);
+  const fileLines = lines(read(file));
+  const known = parseParticipants(splitSections(fileLines.join('\n') + '\n').Participants || []).map(([name]) => name);
+  const recipients = to.split(',').map((name) => name.trim()).filter(Boolean);
+  // One line: a message can't open a new section or forge another message.
+  const text = body.replace(/\s*\n\s*/g, ' ').trim();
+  if (!text || !recipients.length) throw new SchemaError('a message needs a recipient and some text');
+  if (text.includes('<!--')) throw new SchemaError('HTML comments (<!-- -->) are not allowed in a message');
+  for (const who of [sender, ...recipients.filter((name) => name !== 'all')]) {
+    if (!known.includes(who)) throw new SchemaError(`'${who}' is not a participant in ${project} (${known.join(', ')})`);
+  }
+  const start = fileLines.findIndex((line) => /^## Messages\s*$/.test(line));
+  if (start < 0) throw new SchemaError(`${file} has no \`## Messages\` section`);
+  const next = fileLines.findIndex((line, index) => index > start && SECTION_LINE.test(line));
+  const end = next < 0 ? fileLines.length : next;
+  const find = (test) => fileLines.findIndex((line, index) => index > start && index < end && test(line));
+  const entry = `**[${loadSchema(root).project.message_tag[0]}]** **${sender} → ${recipients.join(', ')}:** ${text}`;
+  const todayAt = find((line) => line.startsWith(`### ${today}`));
+  const firstDate = find((line) => line.startsWith('### '));
+  if (todayAt >= 0) {
+    fileLines.splice(todayAt + 1, 0, '', entry);
+  } else {
+    const at = firstDate >= 0 ? firstDate : end;
+    fileLines.splice(at, 0, ...(fileLines[at - 1] === '' ? [] : ['']), `### ${today}`, '', entry, '');
+  }
+  const updated = fileLines.findIndex((line) => line.startsWith('> **Last updated:**'));
+  if (updated >= 0) fileLines[updated] = `> **Last updated:** ${today}`;
+  writeAtomic(file, fileLines.join('\n') + '\n');
+  return recipients;
+}
+
 module.exports = {
   SchemaError,
   loadSchema,
   matchEnum,
   parseHeader,
+  splitSections,
+  parseParticipants,
+  parseMessages,
+  projectDirs,
+  managedProjects,
+  managedStatusPath,
+  statusFile,
+  writeAtomic,
+  localDate,
+  addMessage,
   parseRelated,
   formatRelated,
   checkWorkspace,

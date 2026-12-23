@@ -6,6 +6,7 @@ const USAGE = `tapri: shared memory, skills and project status for your coding a
 You run:
   tapri [init] [--yes]        create ~/.agents and connect your agent tools (default)
   tapri doctor                show what's connected and what's missing
+  tapri live on|off           let messages wake idle Claude Code and Codex sessions (default on)
   tapri uninstall [--yes]     remove what init added to your agent tools; your notes stay
 
 Your agents run:
@@ -13,7 +14,8 @@ Your agents run:
   tapri new <project> <area>               create a project from the template
   tapri link <project> <relation> <target> make <target> the <relation> of <project>; inverse written
   tapri unlink <project> <target>          remove the relation from both sides
-  tapri hook --harness <name>              after-edit hook adapter (payload on stdin)
+  tapri send <project> <to> <message>      leave a message, from the participant for this repo (or --from <name>)
+  tapri hook --harness <name>              hook adapter: check edits, deliver messages (payload on stdin)
 
 Set AGENTS_HOME to use a folder other than ~/.agents.`;
 
@@ -28,6 +30,8 @@ const path = require('path');
 const readline = require('readline');
 const workspace = require('./lib/workspace');
 const install = require('./lib/install');
+const inbox = require('./lib/inbox');
+const { rememberNote } = require('./lib/remember');
 
 const home = os.homedir();
 const root = path.resolve(process.env.AGENTS_HOME || path.join(home, '.agents'));
@@ -105,13 +109,43 @@ async function uninstall(assumeYes) {
   return 0;
 }
 
-function hook(harness) {
+async function hook(harness, watching) {
   const raw = fs.readFileSync(0, 'utf8');
-  if (!install.touchesWorkspace(raw, root)) return 0;
-  const response = install.hookResponse(harness, workspace.checkWorkspace(root).errors);
+  const payload = JSON.parse(raw);
+  if (watching) {
+    // `claude -p` waits for this hook before it exits, so only watch sessions a person keeps open.
+    if (process.env.CLAUDE_CODE_SESSION_ATTENDED !== '1') return 0;
+    const text = await inbox.watch(root, harness, payload);
+    if (text) process.stderr.write(text + '\n');
+    return text ? 2 : 0; // for this background hook, exit 2 wakes the idle session
+  }
+  const prompting = typeof payload.prompt === 'string';
+  const fromUser = prompting && !payload.prompt.startsWith(inbox.WAKE_MARK);
+  const errors = !prompting && install.touchesWorkspace(raw, root) ? workspace.checkWorkspace(root).errors : [];
+  // A subagent shares its parent's session id; a message shown there would never reach the main agent.
+  const response = errors.length || payload.agent_id ? install.hookResponse(harness, errors)
+    : install.contextResponse(harness, payload.hook_event_name,
+      [inbox.deliver(root, harness, payload), fromUser ? rememberNote(payload.prompt, root) : ''].filter(Boolean).join('\n\n'));
   if (response.stdout) process.stdout.write(response.stdout + '\n');
   if (response.stderr) process.stderr.write(response.stderr + '\n');
   return response.code;
+}
+
+/** Remove `name <value>` from args and return the value. */
+function takeOption(args, name) {
+  const at = args.indexOf(name);
+  return at >= 0 ? args.splice(at, 2)[1] : undefined;
+}
+
+function send(args) {
+  const from = takeOption(args, '--from');
+  if (args.length !== 3) throw new Error('usage: tapri send <project> <to> <message> [--from <participant>]');
+  const [project, to, body] = args;
+  const { file, sender, woken } = inbox.send(root, { project, to, body, from, cwd: process.cwd() });
+  console.log(`sent as ${sender}: ${install.tildePath(home, file)}`);
+  woken.forEach(([recipient, tool]) => console.log(tool === 'claude' ? `${recipient}: an idle Claude session is being woken` : `${recipient}: queued for the latest Codex session`));
+  if (!woken.length) console.log('no open session to notify; the message is shown at the next prompt there');
+  return 0;
 }
 
 async function main(argv) {
@@ -138,10 +172,13 @@ async function main(argv) {
       console.log(`unlinked ${rest[0]} ↔ ${rest[1]}`);
       return 0;
     }
-    if (command === 'hook') {
-      const at = rest.indexOf('--harness');
-      return hook(at >= 0 ? rest[at + 1] : 'claude');
+    if (command === 'send') return send(rest);
+    if (command === 'live' && ['on', 'off'].includes(rest[0])) {
+      inbox.setLive(root, rest[0] === 'on');
+      console.log(rest[0] === 'on' ? 'messages can wake idle sessions' : "messages wait for a session's next prompt");
+      return 0;
     }
+    if (command === 'hook') return await hook(takeOption(rest, '--harness') || 'claude', rest.includes('--watch'));
   } catch (error) {
     console.error(`error: ${error.message}`);
     return 1;
