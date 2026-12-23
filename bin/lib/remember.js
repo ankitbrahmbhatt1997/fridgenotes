@@ -11,7 +11,7 @@ const LASTING = /\b(remember|don'?t forget|from now on|going forward|always|neve
 function rememberNote(prompt, root) {
   if (!LASTING.test(prompt)) return '';
   const global = (...parts) => path.join(root, ...parts);
-  return `tapri: the user may be asking to keep something for later. "Remember X" means keep X, even when it comes with another task. If so, don't save it to your built-in memory, and don't save it yet. Do any other work first, then end your reply with one short question that includes your suggestion:
+  return `fridgenote: the user may be asking to keep something for later. "Remember X" means keep X, even when it comes with another task. If so, don't save it to your built-in memory, and don't save it yet. Do any other work first, then end your reply with one short question that includes your suggestion:
 - where: global (every project and agent) or only this project
 - as what: a rule (how to work), a memory (a fact) or a skill (steps for a task)
 Skip whatever they already told you; if both are clear, just save it. Save only what they agree to, then say where it went:

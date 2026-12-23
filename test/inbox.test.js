@@ -9,11 +9,11 @@ const inbox = require('../bin/lib/inbox');
 const ws = require('../bin/lib/workspace');
 
 const TEMPLATE = path.join(__dirname, '..', 'template');
-const CLI = path.join(__dirname, '..', 'bin', 'tapri.js');
+const CLI = path.join(__dirname, '..', 'bin', 'fridgenote.js');
 
 /** A workspace with project `demo` shared by api, web (listed as `frontend`) and codex. */
 function setup(messages = '') {
-  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tapri-inbox-')));
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fridgenote-inbox-')));
   const root = path.join(base, '.agents');
   fs.cpSync(TEMPLATE, root, { recursive: true });
   fs.mkdirSync(path.join(root, 'projects', 'demo'));

@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 'use strict';
 
-const USAGE = `tapri: shared memory, skills and project status for your coding agents.
+const USAGE = `fridgenote: shared memory, skills and project status for your coding agents.
 
 You run:
-  tapri [init] [--yes]        create ~/.agents and connect your agent tools (default)
-  tapri doctor                show what's connected and what's missing
-  tapri live on|off           let messages wake idle Claude Code and Codex sessions (default on)
-  tapri uninstall [--yes]     remove what init added to your agent tools; your notes stay
+  fridgenote [init] [--yes]        create ~/.agents and connect your agent tools (default)
+  fridgenote doctor                show what's connected and what's missing
+  fridgenote live on|off           let messages wake idle Claude Code and Codex sessions (default on)
+  fridgenote uninstall [--yes]     remove what init added to your agent tools; your notes stay
 
 Your agents run:
-  tapri check                              validate the workspace; exit 1 on errors
-  tapri new <project> <area>               create a project from the template
-  tapri link <project> <relation> <target> make <target> the <relation> of <project>; inverse written
-  tapri unlink <project> <target>          remove the relation from both sides
-  tapri send <project> <to> <message>      leave a message, from the participant for this repo (or --from <name>)
-  tapri hook --harness <name>              hook adapter: check edits, deliver messages (payload on stdin)
+  fridgenote check                              validate the workspace; exit 1 on errors
+  fridgenote new <project> <area>               create a project from the template
+  fridgenote link <project> <relation> <target> make <target> the <relation> of <project>; inverse written
+  fridgenote unlink <project> <target>          remove the relation from both sides
+  fridgenote send <project> <to> <message>      leave a message, from the participant for this repo (or --from <name>)
+  fridgenote hook --harness <name>              hook adapter: check edits, deliver messages (payload on stdin)
 
 Set AGENTS_HOME to use a folder other than ~/.agents.`;
 
 if (Number(process.versions.node.split('.')[0]) < 18) {
-  console.error(`tapri needs Node 18 or newer (this is ${process.version}).`);
+  console.error(`fridgenote needs Node 18 or newer (this is ${process.version}).`);
   process.exit(1);
 }
 
@@ -60,7 +60,7 @@ function printCheck() {
 
 async function init(assumeYes) {
   const templateDir = path.join(__dirname, '..', 'template');
-  if (!fs.existsSync(templateDir)) throw new Error('run npx github:ankitbrahmbhatt1997/tapri to install or update; this copy has no template');
+  if (!fs.existsSync(templateDir)) throw new Error('run npx github:ankitbrahmbhatt1997/fridgenote to install or update; this copy has no template');
   const harnesses = install.detectHarnesses(home);
   const fresh = !fs.existsSync(path.join(root, 'AGENTS.md'));
   console.log(fresh ? `Will create ${install.tildePath(home, root)} (shared instructions, memory, projects, skills).`
@@ -72,24 +72,24 @@ async function init(assumeYes) {
   install.installCli(__dirname, root, process.execPath);
   const actions = install.planInstall(ctx, harnesses);
   if (actions.length) {
-    console.log('\nChanges to your agent tools (existing files are backed up once as *.tapri-backup):');
+    console.log('\nChanges to your agent tools (existing files are backed up once as *.fridgenote-backup):');
     actions.forEach((action) => console.log(`  ${action.harness}: ${action.describe}`));
     if (!(await confirm('Apply these changes?', assumeYes))) return 1;
     actions.forEach(install.applyAction);
   }
   harnesses.filter((name) => install.HARNESSES[name].note).forEach((name) => console.log(`\n${name}: ${install.HARNESSES[name].note}`));
-  console.log(`\nCheck the setup any time with ${install.tildePath(home, path.join(root, 'bin', 'tapri'))} doctor`);
+  console.log(`\nCheck the setup any time with ${install.tildePath(home, path.join(root, 'bin', 'fridgenote'))} doctor`);
   console.log(`\nDone. Open any agent and try: "Start a project called demo in the personal area."`);
   return printCheck();
 }
 
 function doctor() {
-  const launcher = path.join(root, 'bin', 'tapri');
+  const launcher = path.join(root, 'bin', 'fridgenote');
   let healthy = fs.existsSync(path.join(root, 'AGENTS.md'));
   console.log(`${healthy ? '✓' : '✗'} workspace ${install.tildePath(home, root)}`);
   const pinnedNode = fs.existsSync(launcher) ? (/exec "([^"]+)"/.exec(fs.readFileSync(launcher, 'utf8')) || [])[1] : null;
   const cliOk = Boolean(pinnedNode && fs.existsSync(pinnedNode));
-  console.log(`${cliOk ? '✓' : '✗'} CLI ${install.tildePath(home, launcher)}${cliOk ? '' : ' (missing or its Node is gone; run npx github:ankitbrahmbhatt1997/tapri)'}`);
+  console.log(`${cliOk ? '✓' : '✗'} CLI ${install.tildePath(home, launcher)}${cliOk ? '' : ' (missing or its Node is gone; run npx github:ankitbrahmbhatt1997/fridgenote)'}`);
   healthy = healthy && cliOk;
   for (const name of install.detectHarnesses(home)) {
     const missing = healthy ? install.planInstall(ctx, [name]) : [];
@@ -103,7 +103,7 @@ function doctor() {
 }
 
 async function uninstall(assumeYes) {
-  console.log(`Removes what tapri added to your agent tools. ${install.tildePath(home, root)} (your notes) is kept.`);
+  console.log(`Removes what fridgenote added to your agent tools. ${install.tildePath(home, root)} (your notes) is kept.`);
   if (!(await confirm('Continue?', assumeYes))) return 1;
   install.uninstall(ctx).forEach((file) => console.log(`  cleaned ${install.tildePath(home, file)}`));
   return 0;
@@ -139,7 +139,7 @@ function takeOption(args, name) {
 
 function send(args) {
   const from = takeOption(args, '--from');
-  if (args.length !== 3) throw new Error('usage: tapri send <project> <to> <message> [--from <participant>]');
+  if (args.length !== 3) throw new Error('usage: fridgenote send <project> <to> <message> [--from <participant>]');
   const [project, to, body] = args;
   const { file, sender, woken } = inbox.send(root, { project, to, body, from, cwd: process.cwd() });
   console.log(`sent as ${sender}: ${install.tildePath(home, file)}`);

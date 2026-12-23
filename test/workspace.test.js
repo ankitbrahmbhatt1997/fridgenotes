@@ -9,7 +9,7 @@ const ws = require('../bin/lib/workspace');
 const TEMPLATE = path.join(__dirname, '..', 'template');
 
 function makeWorkspace() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tapri-ws-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fridgenote-ws-'));
   fs.cpSync(TEMPLATE, root, { recursive: true });
   for (const name of ['alpha', 'beta', 'gamma']) writeProject(root, name);
   return root;

@@ -25,7 +25,7 @@
 > Don't delete acted-on messages — update the status tag and append outcome. Move old messages to `session-log.md` when this section gets long.
 >
 > **Status tags** (prepend to every message; recipient updates as state changes):
-> Values are schema-enforced (`schema.json`): create with `tapri new`, relate only with `tapri link` / `tapri unlink`, run `tapri check` after editing. Exact tags: schema.json `project.message_tag`. Format: `**[tag]** **sender → recipient:** text` — sender/recipient must be a Participant or `all`.
+> Values are schema-enforced (`schema.json`): create with `fridgenote new`, relate only with `fridgenote link` / `fridgenote unlink`, run `fridgenote check` after editing. Exact tags: schema.json `project.message_tag`. Format: `**[tag]** **sender → recipient:** text` — sender/recipient must be a Participant or `all`.
 > - 📬 **New** — posted, recipient hasn't acknowledged
 > - 👀 **Read** — recipient saw it, no action needed (informational broadcast)
 > - 🔧 **In progress** — recipient working on it

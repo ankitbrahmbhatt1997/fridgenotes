@@ -1,15 +1,15 @@
 'use strict';
-// Install tapri into a home directory: create the workspace and wire each agent tool
+// Install fridgenote into a home directory: create the workspace and wire each agent tool
 // (instructions, skills, check-after-edit hook). Every change is a declarative action, so
 // the same list drives init (apply), doctor (what's missing) and uninstall (reverse).
 
 const fs = require('fs');
 const path = require('path');
 
-const BLOCK_START = '<!-- tapri:start -->';
-const BLOCK_END = '<!-- tapri:end -->';
-const HOOK_PATTERN = /tapri"? hook --harness/;
-const BACKUP_SUFFIX = '.tapri-backup';
+const BLOCK_START = '<!-- fridgenote:start -->';
+const BLOCK_END = '<!-- fridgenote:end -->';
+const HOOK_PATTERN = /fridgenote"? hook --harness/;
+const BACKUP_SUFFIX = '.fridgenote-backup';
 const SHOWS_MESSAGES = 'shows new messages and asks where to save things you want remembered';
 /** A little over the watcher's own limit (LIVE_HOURS in inbox.js), so it ends by itself. */
 const WATCH_TIMEOUT_SECONDS = 4 * 60 * 60 + 60;
@@ -72,7 +72,7 @@ function addHook(config, event, entry) {
   return next;
 }
 
-/** Return config with every tapri hook handler removed, dropping groups and events left empty. */
+/** Return config with every fridgenote hook handler removed, dropping groups and events left empty. */
 function removeHooks(config) {
   const next = JSON.parse(JSON.stringify(config));
   for (const event of Object.keys(next.hooks || {})) {
@@ -97,13 +97,13 @@ function instructionAction(harness, file, ctx) {
   return { harness, type: 'block', file, body, describe: `add a pointer to ${agentsTilde} in ${tildePath(ctx.home, file)}` };
 }
 
-function hookAction(harness, file, event, entry, ctx, base, purpose = 'runs tapri check after edits and shows new messages') {
+function hookAction(harness, file, event, entry, ctx, base, purpose = 'runs fridgenote check after edits and shows new messages') {
   const config = readJson(file);
   if (hasOurHook(config, event)) return null;
   return { harness, type: 'hook', file, event, entry, base: base || {}, describe: `add the ${event} hook to ${tildePath(ctx.home, file)} that ${purpose}` };
 }
 
-/** Every agent tool tapri knows how to wire. `dir` decides whether the tool is installed. */
+/** Every agent tool fridgenote knows how to wire. `dir` decides whether the tool is installed. */
 const HARNESSES = {
   claude: {
     dir: '.claude',
@@ -128,7 +128,7 @@ const HARNESSES = {
         { hooks: [{ type: 'command', command: `${command} --harness claude` }] }, ctx, {}, SHOWS_MESSAGES));
       // Runs beside an idle session and wakes it (exit 2) when a message arrives.
       actions.push(hookAction('claude', path.join(claudeDir, 'settings.json'), 'Stop',
-        { hooks: [{ type: 'command', command: `${command} --harness claude --watch`, asyncRewake: true, timeout: WATCH_TIMEOUT_SECONDS }] }, ctx, {}, 'wakes an idle session when a message arrives (turn off with tapri live off)'));
+        { hooks: [{ type: 'command', command: `${command} --harness claude --watch`, asyncRewake: true, timeout: WATCH_TIMEOUT_SECONDS }] }, ctx, {}, 'wakes an idle session when a message arrives (turn off with fridgenote live off)'));
       return actions;
     },
   },
@@ -153,9 +153,9 @@ const HARNESSES = {
       return [
         instructionAction('gemini', path.join(geminiDir, 'GEMINI.md'), ctx),
         hookAction('gemini', path.join(geminiDir, 'settings.json'), 'AfterTool',
-          { matcher: 'write_file|replace|run_shell_command', hooks: [{ type: 'command', name: 'tapri-check', command: `${command} --harness gemini` }] }, ctx),
+          { matcher: 'write_file|replace|run_shell_command', hooks: [{ type: 'command', name: 'fridgenote-check', command: `${command} --harness gemini` }] }, ctx),
         hookAction('gemini', path.join(geminiDir, 'settings.json'), 'BeforeAgent',
-          { hooks: [{ type: 'command', name: 'tapri-messages', command: `${command} --harness gemini` }] }, ctx, {}, SHOWS_MESSAGES),
+          { hooks: [{ type: 'command', name: 'fridgenote-messages', command: `${command} --harness gemini` }] }, ctx, {}, SHOWS_MESSAGES),
       ];
     },
   },
@@ -164,7 +164,7 @@ const HARNESSES = {
     actions(ctx, command) {
       return [hookAction('cursor', path.join(ctx.home, '.cursor', 'hooks.json'), 'postToolUse', { command: `${command} --harness cursor` }, ctx, { version: 1 })];
     },
-    // ponytail: Cursor keeps global rules in its settings UI, not a file; the tapri skill covers most of it.
+    // ponytail: Cursor keeps global rules in its settings UI, not a file; the fridgenote skill covers most of it.
     note: 'Cursor has no global instructions file. Paste this into Cursor Settings → Rules → User Rules:\n  Read ~/.agents/AGENTS.md at the start of every task and follow it.',
   },
 };
@@ -181,7 +181,7 @@ function detectHarnesses(home) {
 
 /** The hook command each tool runs; quoted absolute path so it works without ~ expansion. */
 function hookCommand(root) {
-  return `"${path.join(root, 'bin', 'tapri')}" hook`;
+  return `"${path.join(root, 'bin', 'fridgenote')}" hook`;
 }
 
 /** Actions still needed to wire `harnesses`; an empty list means fully installed. */
@@ -190,7 +190,7 @@ function planInstall(ctx, harnesses) {
   return harnesses.flatMap((name) => HARNESSES[name].actions(ctx, command)).filter(Boolean);
 }
 
-/** Keep one copy of the user's own file; a file tapri already changed or created is not an original. */
+/** Keep one copy of the user's own file; a file fridgenote already changed or created is not an original. */
 function backup(file) {
   const ours = /hook --harness/.test(readText(file)) || readText(file).includes(BLOCK_START);
   if (exists(file) && !ours && !exists(file + BACKUP_SUFFIX)) fs.copyFileSync(file, file + BACKUP_SUFFIX);
@@ -239,25 +239,25 @@ function createWorkspace(templateDir, root, home) {
 function installCli(packageBin, root, nodePath) {
   const bin = path.join(root, 'bin');
   fs.mkdirSync(path.join(bin, 'lib'), { recursive: true });
-  fs.copyFileSync(path.join(packageBin, 'tapri.js'), path.join(bin, 'tapri.js'));
+  fs.copyFileSync(path.join(packageBin, 'fridgenote.js'), path.join(bin, 'fridgenote.js'));
   for (const file of fs.readdirSync(path.join(packageBin, 'lib'))) {
     fs.copyFileSync(path.join(packageBin, 'lib', file), path.join(bin, 'lib', file));
   }
-  // ponytail: pinned to the Node that ran init; `tapri doctor` flags it if that Node is removed.
-  const launcher = path.join(bin, 'tapri');
-  fs.writeFileSync(launcher, `#!/bin/sh\nbin="$(cd "$(dirname "$0")" && pwd)"\nexport AGENTS_HOME="\${AGENTS_HOME:-$(dirname "$bin")}"\nexec "${nodePath}" "$bin/tapri.js" "$@"\n`);
+  // ponytail: pinned to the Node that ran init; `fridgenote doctor` flags it if that Node is removed.
+  const launcher = path.join(bin, 'fridgenote');
+  fs.writeFileSync(launcher, `#!/bin/sh\nbin="$(cd "$(dirname "$0")" && pwd)"\nexport AGENTS_HOME="\${AGENTS_HOME:-$(dirname "$bin")}"\nexec "${nodePath}" "$bin/fridgenote.js" "$@"\n`);
   fs.chmodSync(launcher, 0o755);
   return launcher;
 }
 
-/** Write `text`, or delete the file if tapri created it (no backup) and nothing else is left. */
+/** Write `text`, or delete the file if fridgenote created it (no backup) and nothing else is left. */
 function writeOrDelete(file, text, emptyForms) {
   const empty = [].concat(emptyForms).includes(text);
   if (empty && !exists(file + BACKUP_SUFFIX)) fs.unlinkSync(file);
   else fs.writeFileSync(file, text);
 }
 
-/** Undo everything tapri added to the agent tools under `home`. Returns what was removed. */
+/** Undo everything fridgenote added to the agent tools under `home`. Returns what was removed. */
 function uninstall(ctx) {
   const removed = [];
   for (const name of Object.keys(HARNESSES)) {
@@ -295,7 +295,7 @@ function uninstall(ctx) {
 /** Format check errors the way each tool feeds hook output back to the agent. */
 function hookResponse(harness, errors) {
   if (errors.length === 0) return { code: 0, stdout: '', stderr: '' };
-  const message = 'tapri check failed. Fix these before continuing (allowed values are in schema.json):\n' +
+  const message = 'fridgenote check failed. Fix these before continuing (allowed values are in schema.json):\n' +
     errors.map((error) => `- ${error}`).join('\n');
   if (harness === 'gemini' || harness === 'cursor') return contextResponse(harness, 'AfterTool', message);
   return { code: 2, stdout: '', stderr: message }; // Claude Code and Codex: exit 2 sends stderr to the agent

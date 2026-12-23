@@ -1,5 +1,5 @@
 'use strict';
-// Validate and maintain a tapri workspace (~/.agents) against its schema.json.
+// Validate and maintain a fridgenote workspace (~/.agents) against its schema.json.
 // Pure functions over a `root` directory so tests can point them at a temp folder.
 
 const fs = require('fs');
@@ -207,7 +207,7 @@ function checkProject(root, schema, name, projects, areas) {
           back = {};
         }
         if (back[name] !== inverse[relation]) {
-          errors.push(`${where}: ${other} is ${relation} but ${other} does not list ${name} as ${inverse[relation]} (use \`tapri link\`)`);
+          errors.push(`${where}: ${other} is ${relation} but ${other} does not list ${name} as ${inverse[relation]} (use \`fridgenote link\`)`);
         }
       }
     }
@@ -350,7 +350,7 @@ function link(root, project, relation, target) {
   const projectPairs = readRelated(projectPath);
   const targetPairs = readRelated(targetPath);
   if (projectPairs.some(([n]) => n === target) || targetPairs.some(([n]) => n === project)) {
-    throw new SchemaError(`${project} and ${target} are already related; run \`tapri unlink ${project} ${target}\` first`);
+    throw new SchemaError(`${project} and ${target} are already related; run \`fridgenote unlink ${project} ${target}\` first`);
   }
   for (const [pairs, owner, newRelation] of [[projectPairs, project, relation], [targetPairs, target, inverse[relation]]]) {
     if (newRelation === 'parent' && pairs.filter(([, r]) => r === 'parent').length >= maxParents) {
