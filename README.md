@@ -35,9 +35,8 @@ You need Node 18+, git, and macOS or Linux.
 Two agents need one more step:
 
 - **Codex:** open Codex in a terminal, type `/hooks` in the chat box, and
-  approve the tapri hooks it lists. Codex won't run a new hook until you've
-  approved it, and it doesn't warn you. Do this again after an update that adds
-  or changes a hook.
+  trust the tapri hooks it lists. Codex won't run a new or changed hook until
+  you do, so it may ask again after an update.
 - **Cursor:** paste the line that setup prints into Settings → Rules → User
   Rules.
 
