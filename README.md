@@ -1,12 +1,12 @@
 <div align="center">
 
-# fridgenote
+# fridgenotes
 
 **Where your coding agents catch up.**
 
 Shared memory, project status and messages for Claude Code, Codex, Gemini CLI and Cursor.
 
-[![test](https://github.com/ankitbrahmbhatt1997/fridgenote/actions/workflows/test.yml/badge.svg)](https://github.com/ankitbrahmbhatt1997/fridgenote/actions/workflows/test.yml)
+[![test](https://github.com/ankitbrahmbhatt1997/fridgenotes/actions/workflows/test.yml/badge.svg)](https://github.com/ankitbrahmbhatt1997/fridgenotes/actions/workflows/test.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node 18+](https://img.shields.io/badge/node-18%2B-brightgreen.svg)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
@@ -16,7 +16,7 @@ Shared memory, project status and messages for Claude Code, Codex, Gemini CLI an
 </div>
 
 Your agents start every session from zero, and none of them knows what the
-others did. Fridgenote gives them one folder of plain Markdown they all read and
+others did. Fridgenotes gives them one folder of plain Markdown they all read and
 write. The agent you open tomorrow knows what the agent you used today found
 out.
 
@@ -26,7 +26,7 @@ it.
 ## Install
 
 ```bash
-npx github:ankitbrahmbhatt1997/fridgenote
+npx github:ankitbrahmbhatt1997/fridgenotes
 ```
 
 Setup finds the agents you have, lists every change and asks before making it.
@@ -35,7 +35,7 @@ You need Node 18+, git, and macOS or Linux.
 Two agents need one more step:
 
 - **Codex:** open Codex in a terminal, type `/hooks` in the chat box, and
-  trust the fridgenote hooks it lists. Codex won't run a new or changed hook until
+  trust the fridgenotes hooks it lists. Codex won't run a new or changed hook until
   you do, so it may ask again after an update.
 - **Cursor:** paste the line that setup prints into Settings → Rules → User
   Rules.
@@ -90,7 +90,7 @@ A message lives in the project's `STATUS.md`, addressed to a repo or an agent.
 Each message is labelled as coming from another agent, so it isn't mistaken for
 your instructions. A session can be woken three times before it waits for you,
 so two agents can't keep each other running. A woken session uses tokens like
-any other turn. To turn waking off, run `~/.agents/bin/fridgenote live off`.
+any other turn. To turn waking off, run `~/.agents/bin/fridgenotes live off`.
 
 ## Remember this, but where?
 
@@ -117,7 +117,7 @@ yourself: global rules are under "Your rules" in `~/.agents/AGENTS.md`.
 Agents sometimes invent a status, or link two projects on one side only. Small
 mistakes like these quietly break things later.
 
-So fridgenote checks the folder against `schema.json` after each edit, and sends any
+So fridgenotes checks the folder against `schema.json` after each edit, and sends any
 error straight back to the agent to fix:
 
 ```
@@ -153,7 +153,7 @@ themselves. Any other tool that reads `~/.agents/AGENTS.md` can join in too.
 | Cursor | One line you paste into User Rules | Reads `~/.agents/skills` itself | `postToolUse` in `~/.cursor/hooks.json` |
 
 Your own content is never overwritten. Setup adds to existing files, and backs
-each one up first as `<file>.fridgenote-backup`.
+each one up first as `<file>.fridgenotes-backup`.
 
 </details>
 
@@ -170,25 +170,25 @@ each one up first as `<file>.fridgenote-backup`.
 ├── areas/<area>.md            work, personal, ...: where things live
 ├── log.md                     one line per finished piece of work
 ├── schema.json                allowed statuses, tags and relations
-├── bin/fridgenote             the CLI your agents call
+├── bin/fridgenotes            the CLI your agents call
 └── .state/                    which messages each session has seen; safe to delete
 ```
 
 Read it, edit it, grep it, back it up however you like. There's no server, no
-database and no account, and fridgenote itself sends nothing anywhere.
+database and no account, and fridgenotes itself sends nothing anywhere.
 
 **Make it yours:** add a file in `areas/` to create an area, edit `schema.json`
 to change the allowed values, or set `AGENTS_HOME` to use another folder.
 
 ## Commands
 
-You only need these if something looks wrong or you want to remove fridgenote:
+You only need these if something looks wrong or you want to remove fridgenotes:
 
 | Command | What it does |
 |---|---|
-| `~/.agents/bin/fridgenote doctor` | Shows which agents are connected and what's missing |
-| `~/.agents/bin/fridgenote live on` or `off` | Lets messages wake idle sessions, or not |
-| `~/.agents/bin/fridgenote uninstall` | Removes what setup added to your agents and keeps your notes |
+| `~/.agents/bin/fridgenotes doctor` | Shows which agents are connected and what's missing |
+| `~/.agents/bin/fridgenotes live on` or `off` | Lets messages wake idle sessions, or not |
+| `~/.agents/bin/fridgenotes uninstall` | Removes what setup added to your agents and keeps your notes |
 
 To update, run the install command again. It adds new hooks but never overwrites
 your files, so new instructions in the template's `AGENTS.md` and skills don't
@@ -202,28 +202,28 @@ reach a folder you already have. Compare them with
 
 | Command | What it does |
 |---|---|
-| `fridgenote new <project> <area>` | Creates a project from the template |
-| `fridgenote link <project> <parent\|child\|sibling> <target>` | Relates two projects and writes both sides |
-| `fridgenote unlink <project> <target>` | Removes the relation from both sides |
-| `fridgenote send <project> <to> "<message>"` | Leaves a message, and wakes an idle session if it can |
-| `fridgenote check` | Checks everything against the schema |
+| `fridgenotes new <project> <area>` | Creates a project from the template |
+| `fridgenotes link <project> <parent\|child\|sibling> <target>` | Relates two projects and writes both sides |
+| `fridgenotes unlink <project> <target>` | Removes the relation from both sides |
+| `fridgenotes send <project> <to> "<message>"` | Leaves a message, and wakes an idle session if it can |
+| `fridgenotes check` | Checks everything against the schema |
 
 </details>
 
 ## Known limitations
 
-Fridgenote is early (v0.2), and built for one developer running several agents on
+Fridgenotes is early (v0.2), and built for one developer running several agents on
 one machine.
 
 - **No locking.** Two agents editing the same `STATUS.md` at the same moment can
   overwrite each other. Avoid running two on one project at once.
 - **Not for teams.** There's no syncing, permissions or audit trail. You can
   share the folder through git, but you'll get merge conflicts.
-- **Notes, not orchestration.** Fridgenote can wake a session you left open. It
+- **Notes, not orchestration.** Fridgenotes can wake a session you left open. It
   doesn't start new agents or hand them tasks.
 - **Waking has limits.** It stops four hours after a session's last activity.
   Each idle Claude Code session keeps one small background process until then.
-  Codex is only woken by `fridgenote send`, not by a hand-written message.
+  Codex is only woken by `fridgenotes send`, not by a hand-written message.
 - **Agents have to follow instructions.** Current models usually read and update
   a project when `AGENTS.md` tells them to, but nothing forces them.
 - **It checks format, not truth.** A made-up status is caught. An outdated fact

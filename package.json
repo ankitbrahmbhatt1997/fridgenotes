@@ -1,11 +1,11 @@
 {
-  "name": "create-fridgenote",
+  "name": "create-fridgenotes",
   "version": "0.2.0",
   "description": "Shared memory, skills and project status for Claude Code, Codex, Gemini CLI and Cursor. Plain Markdown files.",
   "license": "MIT",
   "bin": {
-    "create-fridgenote": "bin/fridgenote.js",
-    "fridgenote": "bin/fridgenote.js"
+    "create-fridgenotes": "bin/fridgenotes.js",
+    "fridgenotes": "bin/fridgenotes.js"
   },
   "files": [
     "bin",
@@ -29,6 +29,6 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ankitbrahmbhatt1997/fridgenote.git"
+    "url": "git+https://github.com/ankitbrahmbhatt1997/fridgenotes.git"
   }
 }

@@ -14,7 +14,7 @@ const ALL = ['claude', 'codex', 'gemini', 'cursor'];
 
 /** A fake home with all four tools installed and some pre-existing user config. */
 function makeHome() {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fridgenote-home-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fridgenotes-home-'));
   for (const dir of ['.claude', '.codex', '.gemini', '.cursor']) fs.mkdirSync(path.join(home, dir));
   fs.writeFileSync(path.join(home, '.claude', 'CLAUDE.md'), '# My rules\nAlways use tabs.\n');
   fs.writeFileSync(path.join(home, '.claude', 'settings.json'),
@@ -42,9 +42,9 @@ test('install wires all four tools and the workspace is valid', () => {
   assert.strictEqual(claude.hooks.PostToolUse.length, 2, 'existing hook kept, ours added');
   assert.strictEqual(fs.readlinkSync(path.join(ctx.home, '.codex', 'AGENTS.md')), path.join(ctx.root, 'AGENTS.md'));
   assert.match(read(ctx.home, '.gemini', 'GEMINI.md'), /^Be brief\.\n[\s\S]*Read ~\/\.agents\/AGENTS\.md/);
-  assert.match(JSON.parse(read(ctx.home, '.codex', 'hooks.json')).hooks.PostToolUse[0].hooks[0].command, /fridgenote" hook --harness codex$/);
+  assert.match(JSON.parse(read(ctx.home, '.codex', 'hooks.json')).hooks.PostToolUse[0].hooks[0].command, /fridgenotes" hook --harness codex$/);
   assert.strictEqual(JSON.parse(read(ctx.home, '.cursor', 'hooks.json')).version, 1);
-  assert.ok(fs.existsSync(path.join(ctx.home, '.claude', 'settings.json.fridgenote-backup')));
+  assert.ok(fs.existsSync(path.join(ctx.home, '.claude', 'settings.json.fridgenotes-backup')));
 });
 
 test('install is idempotent: nothing left to do the second time', () => {
@@ -80,7 +80,7 @@ test('a custom AGENTS_HOME is written into the copied instructions', () => {
   const ctx = makeHome();
   ctx.root = path.join(ctx.home, 'notes', 'agents');
   install.createWorkspace(TEMPLATE, ctx.root, ctx.home);
-  assert.match(read(ctx.root, 'AGENTS.md'), /~\/notes\/agents\/bin\/fridgenote check/);
+  assert.match(read(ctx.root, 'AGENTS.md'), /~\/notes\/agents\/bin\/fridgenotes check/);
 });
 
 test('uninstall restores user files exactly and keeps the workspace', () => {
@@ -97,7 +97,7 @@ test('uninstall restores user files exactly and keeps the workspace', () => {
   assert.strictEqual(read(ctx.home, '.gemini', 'GEMINI.md'), before.gemini);
   assert.ok(!fs.existsSync(path.join(ctx.home, '.codex', 'AGENTS.md')));
   assert.ok(!fs.existsSync(path.join(ctx.home, '.claude', 'skills', 'project-status')));
-  assert.ok(!fs.existsSync(path.join(ctx.home, '.cursor', 'hooks.json')), 'file fridgenote created is removed');
+  assert.ok(!fs.existsSync(path.join(ctx.home, '.cursor', 'hooks.json')), 'file fridgenotes created is removed');
   assert.ok(!fs.existsSync(path.join(ctx.home, '.codex', 'hooks.json')));
   assert.ok(fs.existsSync(path.join(ctx.root, 'AGENTS.md')));
 });
@@ -123,7 +123,7 @@ test('hook only checks when the edit touched the workspace', () => {
 test('end to end: installed launcher runs check and the hook feeds errors back', () => {
   const ctx = makeHome();
   installAll(ctx);
-  const launcher = path.join(ctx.root, 'bin', 'fridgenote');
+  const launcher = path.join(ctx.root, 'bin', 'fridgenotes');
   const env = Object.assign({}, process.env, { HOME: path.join(ctx.home, 'elsewhere') }); // the launcher knows its own workspace
   delete env.AGENTS_HOME;
   assert.match(execFileSync(launcher, ['check'], { env, encoding: 'utf8' }), /0 error\(s\)/);

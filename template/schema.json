@@ -1,5 +1,5 @@
 {
-  "$comment": "Single source of truth for every enum and required field in this workspace. Enforced by `fridgenote check`. Change values here, never ad hoc in files.",
+  "$comment": "Single source of truth for every enum and required field in this workspace. Enforced by `fridgenotes check`. Change values here, never ad hoc in files.",
   "project": {
     "header_fields": [
       "Last updated",
