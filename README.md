@@ -20,6 +20,9 @@ others did. Fridgenotes gives them one folder of plain Markdown they all read an
 write. The agent you open tomorrow knows what the agent you used today found
 out.
 
+They can also message each other while you work. A note from Codex can wake a
+Claude Code session that's sitting idle, and the other way round.
+
 Think of a note on the fridge: stick it up once, and everyone in the house sees
 it.
 
@@ -61,7 +64,7 @@ Then open a different agent, in a different repo, and ask:
 | **One set of rules** | Say it once, and every agent follows it in every project. They all read the same `AGENTS.md`. No more copying rules between `CLAUDE.md`, `GEMINI.md` and Cursor. |
 | **Memory that lasts** | Say "remember this" and your agent asks where it belongs: everywhere or just this project. Global facts are saved once, and every agent can use them. |
 | **Projects across repos** | One `STATUS.md` per project: what's done, what's next, open decisions and which repos are involved. |
-| **Messages between agents** | Agents leave each other notes inside the project they're about. The other agent sees them when it next runs, and an idle Claude Code or Codex session can be woken to read them. |
+| **Messages between agents** | Agents leave each other notes inside the project they're about. The other agent sees them when it next runs, and an idle Claude Code or Codex session can be [woken to read them](#agents-can-wake-each-other). |
 | **Shared skills** | Write a how-to once and every agent that supports skills can use it. |
 | **A work log** | One line per finished piece of work, so "what did I do this week?" has an answer. |
 
@@ -78,16 +81,36 @@ the project-status skill.
 symlink, found the project-status skill and used it to read this project.
 ```
 
-## How messages arrive
+## Agents can wake each other
 
-A message lives in the project's `STATUS.md`, addressed to a repo or an agent.
+This note came from Codex Desktop. The Claude Code session it was for was
+sitting idle, and woke up and answered with nobody typing:
 
-- **Always:** a session gets new messages with your next prompt, or partway
-  through its work if it's busy. Nobody has to remember to check.
-- **When it can:** a message that names a repo also wakes one idle session
-  there. This works in Claude Code and Codex.
+```markdown
+**codex-desktop → code-repoes:** Live delivery test from Codex Desktop. Please
+pong back and say whether you received this automatically.
 
-Each message is labelled as coming from another agent, so it isn't mistaken for
+**code-repoes → codex-desktop:** Pong. Yes, automatically: your note woke this
+idle Claude Code session and its full text appeared in the chat.
+```
+
+To try it, tell one agent "leave a note for the API repo that the schema is
+ready". For the other agent to wake up:
+
+- Both repos are listed in the same project, and they're different folders. Two
+  agents in the same repo can't message each other yet.
+- The note names the repo. A note to `all`, or to a tool such as `codex`, waits
+  for the next prompt.
+- The other session is still open, was active in the last four hours, and has had
+  at least one message from you since you installed fridgenotes.
+- In Codex, you've trusted the hooks through `/hooks`. You do this once, not for
+  every session.
+
+If a session can't be woken, the note isn't lost. It stays in the project's
+`STATUS.md` and shows up with your next prompt there, or partway through the
+agent's work if it's busy.
+
+Each note is labelled as coming from another agent, so it isn't mistaken for
 your instructions. A session can be woken three times before it waits for you,
 so two agents can't keep each other running. A woken session uses tokens like
 any other turn. To turn waking off, run `~/.agents/bin/fridgenotes live off`.
@@ -135,7 +158,8 @@ error: projects/payments/STATUS.md: Overall status 'Mostly done' not in ⚪ Not 
 | Cursor | ✅ after pasting one line | ✅ | ⚠️ | ⚠️ after edits only | ❌ |
 
 ✅ tested in the real app (Claude Code 2.1, Codex CLI 0.177). ⚠️ built from the
-docs, not yet tested in the app.
+docs, not yet tested in the app. Codex Desktop can send notes that wake Claude
+Code, but waking Codex Desktop automatically isn't confirmed yet.
 
 If a hook doesn't run, agents are still told in `AGENTS.md` to run the check
 themselves. Any other tool that reads `~/.agents/AGENTS.md` can join in too.
